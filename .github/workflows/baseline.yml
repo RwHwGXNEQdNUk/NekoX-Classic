@@ -30,14 +30,16 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      - uses: android-actions/setup-android@v3
+
       - name: Install Android SDK components and NDK
         shell: bash
         run: |
-          set -e
+          set +o pipefail
           SDKMANAGER="$(command -v sdkmanager || true)"
           if [ -z "$SDKMANAGER" ]; then SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"; fi
           yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
-          yes | "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "ndk;21.4.7075529" >/dev/null
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "ndk;21.4.7075529" >/dev/null
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           echo "ndk.dir=$ANDROID_HOME/ndk/21.4.7075529" >> local.properties
 
