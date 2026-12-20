@@ -23,6 +23,9 @@ android {
         HA_public {}
         HA_hardcore {}
     }
+    buildFeatures {
+        aidl true
+    }
     lint {
         abortOnError false
     }
