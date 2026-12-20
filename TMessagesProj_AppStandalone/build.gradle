@@ -122,6 +122,7 @@ android {
     }
 
     defaultConfig {
+        missingDimensionStrategy 'version', 'full'
         minSdkVersion 21
         targetSdkVersion 35
         versionName APP_VERSION_NAME
