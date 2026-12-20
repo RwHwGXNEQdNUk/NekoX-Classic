@@ -1,5 +1,8 @@
 import org.gradle.nativeplatform.platform.internal.DefaultNativePlatform
 
+def telegramAppId = System.getenv("TELEGRAM_APP_ID") ?: (project.findProperty("TELEGRAM_APP_ID") ?: "4")
+def telegramAppHash = System.getenv("TELEGRAM_APP_HASH") ?: (project.findProperty("TELEGRAM_APP_HASH") ?: "014b35b6184100b085b0d0572f9b5103")
+
 apply plugin: 'com.android.library'
 apply plugin: 'kotlin-android'
 
@@ -108,6 +111,10 @@ android {
 
         multiDexEnabled true
         manifestPlaceholders = [is_full_version: "true"]
+        buildConfigField "String", "OFFICIAL_VERSION", "\"" + APP_VERSION_NAME + "\""
+        buildConfigField "int", "OFFICIAL_VERSION_CODE", APP_VERSION_CODE
+        buildConfigField "int", "APP_ID", telegramAppId
+        buildConfigField "String", "APP_HASH", "\"" + telegramAppHash + "\""
 
         externalNativeBuild {
             cmake {
