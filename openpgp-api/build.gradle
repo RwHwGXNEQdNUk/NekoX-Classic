@@ -1,7 +1,7 @@
 apply plugin: 'com.android.library'
 
 android {
-    compileSdkVersion 31
+    compileSdkVersion 35
 
     defaultConfig {
         // API-Version . minor
@@ -9,7 +9,15 @@ android {
         targetSdkVersion 31
     }
 
-    buildToolsVersion '31.0.0'
+    buildToolsVersion '35.0.0'
+    buildTypes {
+        debug {}
+        release {}
+        standalone {}
+        HA_private {}
+        HA_public {}
+        HA_hardcore {}
+    }
     lint {
         abortOnError false
     }

@@ -619,4 +619,24 @@ public class ApplicationLoader extends Application {
 
     }
 
+
+    public static boolean isHuaweiStoreBuild() {
+        return false;
+    }
+
+    public static boolean isStandaloneBuild() {
+        return false;
+    }
+
+    public static boolean isBetaBuild() {
+        return false;
+    }
+
+    public static boolean isAndroidTestEnvironment() {
+        return false;
+    }
+
+    public static void logDualCamera(boolean success, boolean vendor) {
+    }
+
 }

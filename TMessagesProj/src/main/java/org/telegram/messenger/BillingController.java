@@ -11,6 +11,10 @@ import androidx.annotation.Nullable;
 import androidx.core.util.Consumer;
 
 import com.google.android.exoplayer2.util.Util;
+import com.android.billingclient.api.BillingFlowParams;
+import com.android.billingclient.api.BillingResult;
+import com.android.billingclient.api.ProductDetailsResponseListener;
+import com.android.billingclient.api.QueryProductDetailsParams;
 
 import org.json.JSONObject;
 import org.telegram.tgnet.ConnectionsManager;
@@ -79,4 +83,24 @@ public class BillingController {
     public boolean isReady() {
         return false;
     }
+
+    public void setOnCanceled(Runnable onCanceled) {
+    }
+
+    public void queryProductDetails(List<QueryProductDetailsParams.Product> products, ProductDetailsResponseListener responseListener) {
+    }
+
+    public void addResultListener(String productId, Consumer<BillingResult> listener) {
+    }
+
+    public void launchBillingFlow(Activity activity, AccountInstance accountInstance, TLRPC.InputStorePaymentPurpose paymentPurpose, List<BillingFlowParams.ProductDetailsParams> productDetails) {
+    }
+
+    public void whenSetuped(Runnable whenSetuped) {
+    }
+
+    public static String getResponseCodeString(int code) {
+        return code == 0 ? "OK" : "BILLING_UNKNOWN_ERROR";
+    }
+
 }
