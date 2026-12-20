@@ -629,6 +629,7 @@ target_include_directories(${NATIVE_LIB} PUBLIC
         third_party/libyuv/include
         boringssl/include
         ffmpeg/include
+        ffmpeg/include/libvpx
         emoji
         exoplayer/include
         exoplayer/libFLAC/include

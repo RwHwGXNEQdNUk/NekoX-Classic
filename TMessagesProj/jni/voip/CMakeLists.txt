@@ -1848,6 +1848,7 @@ target_include_directories(tgcalls PUBLIC
         third_party
         voip/libtgvoip
         ffmpeg/include
+        ffmpeg/include/libvpx
         voip/webrtc/third_party/crc32c/src/include
         voip/webrtc/third_party/jni_zero)
 
