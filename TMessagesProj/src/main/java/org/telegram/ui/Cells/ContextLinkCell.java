@@ -36,7 +36,6 @@ import org.telegram.messenger.FileLog;
 import org.telegram.messenger.ImageLoader;
 import org.telegram.messenger.ImageLocation;
 import org.telegram.messenger.ImageReceiver;
-import org.telegram.messenger.LiteMode;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MediaController;
 import org.telegram.messenger.MessageObject;
@@ -48,6 +47,7 @@ import org.telegram.messenger.Utilities;
 import org.telegram.messenger.WebFile;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.Components.AnimationProperties;
+import org.telegram.ui.Components.ButtonBounce;
 import org.telegram.ui.Components.CheckBox2;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.LetterDrawable;
@@ -121,9 +121,7 @@ public class ContextLinkCell extends FrameLayout implements DownloadController.F
     private int buttonState;
     private RadialProgress2 radialProgress;
 
-    private long lastUpdateTime;
     private boolean scaled;
-    private float scale;
     private static AccelerateInterpolator interpolator = new AccelerateInterpolator(0.5f);
 
     private boolean hideLoadProgress;
@@ -131,6 +129,8 @@ public class ContextLinkCell extends FrameLayout implements DownloadController.F
     private CheckBox2 checkBox;
 
     private ContextLinkCellDelegate delegate;
+
+    private ButtonBounce buttonBounce;
 
     public ContextLinkCell(Context context) {
         this(context, false, null);
@@ -145,6 +145,7 @@ public class ContextLinkCell extends FrameLayout implements DownloadController.F
         this.resourcesProvider = resourcesProvider;
 
         linkImageView = new ImageReceiver(this);
+        linkImageView.setAllowLoadingOnAttachedOnly(true);
         linkImageView.setLayerNum(1);
         linkImageView.setUseSharedAnimationQueue(true);
         letterDrawable = new LetterDrawable(resourcesProvider, LetterDrawable.STYLE_DEFAULT);
@@ -158,12 +159,18 @@ public class ContextLinkCell extends FrameLayout implements DownloadController.F
 
             checkBox = new CheckBox2(context, 21, resourcesProvider);
             checkBox.setVisibility(INVISIBLE);
-            checkBox.setColor(null, Theme.key_sharedMedia_photoPlaceholder, Theme.key_checkboxCheck);
+            checkBox.setColor(-1, Theme.key_sharedMedia_photoPlaceholder, Theme.key_checkboxCheck);
             checkBox.setDrawUnchecked(false);
             checkBox.setDrawBackgroundAsArc(1);
             addView(checkBox, LayoutHelper.createFrame(24, 24, Gravity.RIGHT | Gravity.TOP, 0, 1, 1, 0));
         }
         setWillNotDraw(false);
+    }
+
+    public void allowButtonBounce(boolean allow) {
+        if (allow != (buttonBounce != null)) {
+            buttonBounce = allow ? new ButtonBounce(this, 1f, 3f).setReleaseDelay(120L) : null;
+        }
     }
 
     @SuppressLint("DrawAllocation")
@@ -200,7 +207,7 @@ public class ContextLinkCell extends FrameLayout implements DownloadController.F
             if (inlineResult.title != null) {
                 try {
                     int width = (int) Math.ceil(Theme.chat_contextResult_titleTextPaint.measureText(inlineResult.title));
-                    CharSequence titleFinal = TextUtils.ellipsize(Emoji.replaceEmoji(inlineResult.title.replace('\n', ' '), Theme.chat_contextResult_titleTextPaint.getFontMetricsInt(), AndroidUtilities.dp(15), false), Theme.chat_contextResult_titleTextPaint, Math.min(width, maxWidth), TextUtils.TruncateAt.END);
+                    CharSequence titleFinal = TextUtils.ellipsize(Emoji.replaceEmoji(inlineResult.title.replace('\n', ' '), Theme.chat_contextResult_titleTextPaint.getFontMetricsInt(), false), Theme.chat_contextResult_titleTextPaint, Math.min(width, maxWidth), TextUtils.TruncateAt.END);
                     titleLayout = new StaticLayout(titleFinal, Theme.chat_contextResult_titleTextPaint, maxWidth + AndroidUtilities.dp(4), Layout.Alignment.ALIGN_NORMAL, 1.0f, 0.0f, false);
                 } catch (Exception e) {
                     FileLog.e(e);
@@ -210,7 +217,7 @@ public class ContextLinkCell extends FrameLayout implements DownloadController.F
 
             if (inlineResult.description != null) {
                 try {
-                    descriptionLayout = ChatMessageCell.generateStaticLayout(Emoji.replaceEmoji(inlineResult.description, Theme.chat_contextResult_descriptionTextPaint.getFontMetricsInt(), AndroidUtilities.dp(13), false), Theme.chat_contextResult_descriptionTextPaint, maxWidth, maxWidth, 0, 3);
+                    descriptionLayout = ChatMessageCell.generateStaticLayout(Emoji.replaceEmoji(inlineResult.description, Theme.chat_contextResult_descriptionTextPaint.getFontMetricsInt(), false), Theme.chat_contextResult_descriptionTextPaint, maxWidth, maxWidth, 0, 3);
                     if (descriptionLayout.getLineCount() > 0) {
                         linkY = descriptionY + descriptionLayout.getLineBottom(descriptionLayout.getLineCount() - 1) + AndroidUtilities.dp(1);
                     }
@@ -592,8 +599,9 @@ public class ContextLinkCell extends FrameLayout implements DownloadController.F
 
     public void setScaled(boolean value) {
         scaled = value;
-        lastUpdateTime = System.currentTimeMillis();
-        invalidate();
+        if (buttonBounce != null) {
+            buttonBounce.setPressed(isPressed() || scaled);
+        }
     }
 
     public void setCanPreviewGif(boolean value) {
@@ -817,24 +825,11 @@ public class ContextLinkCell extends FrameLayout implements DownloadController.F
                 linkImageView.setVisible(!PhotoViewer.isShowingImage(inlineResult), false);
             }
             canvas.save();
-            if (scaled && scale != 0.8f || !scaled && scale != 1.0f) {
-                long newTime = System.currentTimeMillis();
-                long dt = (newTime - lastUpdateTime);
-                lastUpdateTime = newTime;
-                if (scaled && scale != 0.8f) {
-                    scale -= dt / 400.0f;
-                    if (scale < 0.8f) {
-                        scale = 0.8f;
-                    }
-                } else {
-                    scale += dt / 400.0f;
-                    if (scale > 1.0f) {
-                        scale = 1.0f;
-                    }
-                }
-                invalidate();
+            float s = imageScale;
+            if (buttonBounce != null) {
+                s *= buttonBounce.getScale(.1f);
             }
-            canvas.scale(scale * imageScale, scale * imageScale, getMeasuredWidth() / 2, getMeasuredHeight() / 2);
+            canvas.scale(s, s, getMeasuredWidth() / 2, getMeasuredHeight() / 2);
             linkImageView.draw(canvas);
             canvas.restore();
         }
@@ -857,7 +852,7 @@ public class ContextLinkCell extends FrameLayout implements DownloadController.F
 
     private int getIconForCurrentState() {
         if (documentAttachType == DOCUMENT_ATTACH_TYPE_AUDIO || documentAttachType == DOCUMENT_ATTACH_TYPE_MUSIC) {
-            radialProgress.setColors(Theme.key_chat_inLoader, Theme.key_chat_inLoaderSelected, Theme.key_chat_inMediaIcon, Theme.key_chat_inMediaIconSelected);
+            radialProgress.setColorKeys(Theme.key_chat_inLoader, Theme.key_chat_inLoaderSelected, Theme.key_chat_inMediaIcon, Theme.key_chat_inMediaIconSelected);
             if (buttonState == 1) {
                 return MediaActionDrawable.ICON_PAUSE;
             } else if (buttonState == 2) {
@@ -867,7 +862,7 @@ public class ContextLinkCell extends FrameLayout implements DownloadController.F
             }
             return MediaActionDrawable.ICON_PLAY;
         }
-        radialProgress.setColors(Theme.key_chat_mediaLoaderPhoto, Theme.key_chat_mediaLoaderPhotoSelected, Theme.key_chat_mediaLoaderPhotoIcon, Theme.key_chat_mediaLoaderPhotoIconSelected);
+        radialProgress.setColorKeys(Theme.key_chat_mediaLoaderPhoto, Theme.key_chat_mediaLoaderPhotoSelected, Theme.key_chat_mediaLoaderPhotoIcon, Theme.key_chat_mediaLoaderPhotoIconSelected);
         return buttonState == 1 ? MediaActionDrawable.ICON_EMPTY : MediaActionDrawable.ICON_NONE;
     }
 
@@ -1043,28 +1038,28 @@ public class ContextLinkCell extends FrameLayout implements DownloadController.F
         StringBuilder sbuf = new StringBuilder();
         switch (documentAttachType) {
             case DOCUMENT_ATTACH_TYPE_DOCUMENT:
-                sbuf.append(LocaleController.getString("AttachDocument", R.string.AttachDocument));
+                sbuf.append(LocaleController.getString(R.string.AttachDocument));
                 break;
             case DOCUMENT_ATTACH_TYPE_GIF:
-                sbuf.append(LocaleController.getString("AttachGif", R.string.AttachGif));
+                sbuf.append(LocaleController.getString(R.string.AttachGif));
                 break;
             case DOCUMENT_ATTACH_TYPE_AUDIO:
-                sbuf.append(LocaleController.getString("AttachAudio", R.string.AttachAudio));
+                sbuf.append(LocaleController.getString(R.string.AttachAudio));
                 break;
             case DOCUMENT_ATTACH_TYPE_VIDEO:
-                sbuf.append(LocaleController.getString("AttachVideo", R.string.AttachVideo));
+                sbuf.append(LocaleController.getString(R.string.AttachVideo));
                 break;
             case DOCUMENT_ATTACH_TYPE_MUSIC:
-                sbuf.append(LocaleController.getString("AttachMusic", R.string.AttachMusic));
+                sbuf.append(LocaleController.getString(R.string.AttachMusic));
                 break;
             case DOCUMENT_ATTACH_TYPE_STICKER:
-                sbuf.append(LocaleController.getString("AttachSticker", R.string.AttachSticker));
+                sbuf.append(LocaleController.getString(R.string.AttachSticker));
                 break;
             case DOCUMENT_ATTACH_TYPE_PHOTO:
-                sbuf.append(LocaleController.getString("AttachPhoto", R.string.AttachPhoto));
+                sbuf.append(LocaleController.getString(R.string.AttachPhoto));
                 break;
             case DOCUMENT_ATTACH_TYPE_GEO:
-                sbuf.append(LocaleController.getString("AttachLocation", R.string.AttachLocation));
+                sbuf.append(LocaleController.getString(R.string.AttachLocation));
                 break;
         }
         final boolean hasTitle = titleLayout != null && !TextUtils.isEmpty(titleLayout.getText());
@@ -1147,6 +1142,14 @@ public class ContextLinkCell extends FrameLayout implements DownloadController.F
         } else {
             imageScale = checked ? 0.85f : 1.0f;
             invalidate();
+        }
+    }
+
+    @Override
+    public void setPressed(boolean pressed) {
+        super.setPressed(pressed);
+        if (buttonBounce != null) {
+            buttonBounce.setPressed(pressed || scaled);
         }
     }
 }

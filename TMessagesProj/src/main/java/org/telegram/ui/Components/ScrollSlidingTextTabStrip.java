@@ -8,29 +8,44 @@
 
 package org.telegram.ui.Components;
 
+import static org.telegram.messenger.AndroidUtilities.dp;
+import static org.telegram.messenger.AndroidUtilities.dpr;
+import static org.telegram.messenger.AndroidUtilities.lerp;
+
+import android.animation.LayoutTransition;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.SystemClock;
 import android.text.Layout;
+import android.util.Log;
 import android.util.SparseArray;
 import android.util.SparseIntArray;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewPropertyAnimator;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.Keep;
+import androidx.annotation.NonNull;
 
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.Emoji;
+import org.telegram.messenger.FileLog;
+import org.telegram.messenger.NotificationCenter;
 import org.telegram.ui.ActionBar.Theme;
+
+import java.util.ArrayList;
 
 public class ScrollSlidingTextTabStrip extends HorizontalScrollView {
 
@@ -40,11 +55,17 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView {
         default void onSamePageSelected() {
 
         }
+        default boolean showOptions(int page, View view) {
+            return false;
+        }
+        default boolean canReorder(int page) {
+            return false;
+        }
     }
 
-    private LinearLayout tabsContainer;
+    private final LinearLayout tabsContainer;
     private ScrollSlidingTabStripDelegate delegate;
-    private Theme.ResourcesProvider resourcesProvider;
+    private final Theme.ResourcesProvider resourcesProvider;
 
     private boolean useSameWidth;
 
@@ -69,10 +90,10 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView {
 
     private GradientDrawable selectorDrawable;
 
-    private String tabLineColorKey = Theme.key_actionBarTabLine;
-    private String activeTextColorKey = Theme.key_actionBarTabActiveText;
-    private String unactiveTextColorKey = Theme.key_actionBarTabUnactiveText;
-    private String selectorColorKey = Theme.key_actionBarTabSelector;
+    private int tabLineColorKey = Theme.key_actionBarTabLine;
+    private int activeTextColorKey = Theme.key_actionBarTabActiveText;
+    private int unactiveTextColorKey = Theme.key_actionBarTabUnactiveText;
+    private int selectorColorKey = Theme.key_actionBarTabSelector;
 
     private CubicBezierInterpolator interpolator = CubicBezierInterpolator.EASE_OUT_QUINT;
 
@@ -91,7 +112,10 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView {
     private float indicatorXAnimationDx;
     private float indicatorWidthAnimationDx;
 
-    private Runnable animationRunnable = new Runnable() {
+    public long animationDuration = 200;
+    private View dragging;
+
+    private final Runnable animationRunnable = new Runnable() {
         @Override
         public void run() {
             if (!animatingIndicator) {
@@ -102,7 +126,7 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView {
             if (dt > 17) {
                 dt = 17;
             }
-            animationTime += dt / 200.0f;
+            animationTime += dt / (float) animationDuration;
             setAnimationIdicatorProgress(interpolator.getInterpolation(animationTime));
             if (animationTime > 1.0f) {
                 animationTime = 1.0f;
@@ -118,6 +142,10 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView {
             }
         }
     };
+
+    protected int processColor(int color) {
+        return color;
+    }
 
     public ScrollSlidingTextTabStrip(Context context) {
         this(context, null);
@@ -142,9 +170,163 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView {
                 super.setAlpha(alpha);
                 ScrollSlidingTextTabStrip.this.invalidate();
             }
+
+            @Override
+            protected void onLayout(boolean changed, int l, int t, int r, int b) {
+                super.onLayout(changed, l, t, r, b);
+
+                if (setInitialTab && idToPosition.indexOfKey(selectedTabId) >= 0 && tabsContainer.getChildAt(idToPosition.get(selectedTabId)) != null) {
+                    scrollToChild(idToPosition.get(selectedTabId), false);
+                    setInitialTab = false;
+                }
+            }
+
+            private float sx, sy;
+            private View find(float x, float y) {
+                for (int i = 0; i < getChildCount(); i++) {
+                    final View child = getChildAt(i);
+                    if (
+                        x >= child.getX() && x <= child.getX() + child.getWidth() &&
+                        y >= child.getY() && y <= child.getY() + child.getHeight()
+                    ) {
+                        return child;
+                    }
+                }
+                return null;
+            }
+
+            private int findPosition(float x, int w) {
+                if (x < 0)
+                    return 0;
+                for (int i = 0; i < getChildCount(); i++) {
+                    final View child = getChildAt(i);
+                    final float cx = child.getLeft() + child.getWidth() / 2.0f;
+                    if (
+                        x >= cx - Math.min(w, child.getWidth()) / 2.0f &&
+                        x <= cx + Math.min(w, child.getWidth()) / 2.0f
+                    ) {
+                        return i;
+                    }
+                }
+                return getChildCount() - 1;
+            }
+
+            @Override
+            public boolean dispatchTouchEvent(MotionEvent ev) {
+                if (delegate == null || !reordering) return super.dispatchTouchEvent(ev);
+                if (ev.getAction() == MotionEvent.ACTION_DOWN) {
+                    dragging = find(ev.getX(), ev.getY());
+                    if (dragging != null && getParent() != null) {
+                        final int page = positionToId.get(indexOfChild(dragging));
+                        if (!delegate.canReorder(page)) {
+                            dragging = null;
+                            return super.dispatchTouchEvent(ev);
+                        }
+                        sx = ev.getX();
+                        sy = ev.getY();
+                        getParent().requestDisallowInterceptTouchEvent(true);
+                    }
+                } else if (ev.getAction() == MotionEvent.ACTION_MOVE) {
+                    if (dragging != null) {
+                        dragging.setTranslationX(ev.getX() - sx);
+                        final int position = indexOfChild(dragging);
+                        if (currentPosition == position) {
+                            ScrollSlidingTextTabStrip.this.invalidate();
+                        }
+                        if (ev.getX() < dp(16)) {
+                            ScrollSlidingTextTabStrip.this.scrollBy(-dp(1), 0);
+                        } else if (ev.getX() >= getWidth() - dp(16)) {
+                            ScrollSlidingTextTabStrip.this.scrollBy(dp(1), 0);
+                        }
+                        final int positionTo = findPosition(dragging.getX() + dragging.getWidth() / 2.0f, dragging.getWidth());
+                        if (positionTo != position && delegate.canReorder(positionToId.get(positionTo))) {
+                            final View replacing = getChildAt(positionTo);
+                            if (replacing.getLeft() > dragging.getLeft()) {
+                                sx += (replacing.getLeft() + replacing.getWidth() - dragging.getWidth() - dragging.getLeft());
+                            } else {
+                                sx += (replacing.getLeft() - dragging.getLeft());
+                            }
+                            dragging.setTranslationX(ev.getX() - sx);
+
+                            final ViewGroup.LayoutParams draggingParams = dragging.getLayoutParams();
+                            final ViewGroup.LayoutParams replacingParams = replacing.getLayoutParams();
+
+                            final int fromX = dragging.getLeft();
+                            final int toX = replacing.getLeft();
+                            final int from = position;
+                            final int to = positionTo;
+
+                            if (currentPosition == from) {
+                                currentPosition = to;
+                            } else if (currentPosition == to) {
+                                currentPosition = from;
+                            }
+                            if (previousPosition == from) {
+                                previousPosition = to;
+                            } else if (previousPosition == to) {
+                                previousPosition = from;
+                            }
+                            prevLayoutWidth = -1;
+
+                            final int fromId = positionToId.get(from);
+                            final int toId = positionToId.get(to);
+
+                            positionToId.put(from, toId);
+                            idToPosition.put(toId, from);
+                            positionToId.put(to, fromId);
+                            idToPosition.put(fromId, to);
+
+                            tabsContainer.removeViewAt(Math.max(from, to));
+                            tabsContainer.removeViewAt(Math.min(from, to));
+
+                            tabsContainer.addView(from < to ? replacing : dragging, Math.min(from, to), from < to ? replacingParams : draggingParams);
+                            tabsContainer.addView(from < to ? dragging : replacing, Math.max(from, to), from < to ? draggingParams : replacingParams);
+
+                            replacing.setTranslationX(toX - fromX);
+                            replacing.animate().translationX(0)
+                                .setDuration(320).setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT)
+                                .setUpdateListener(a -> {
+                                    invalidate();
+                                    ScrollSlidingTextTabStrip.this.invalidate();
+                                })
+                                .start();
+                        }
+                    }
+                } else if (ev.getAction() == MotionEvent.ACTION_UP) {
+                    if (dragging != null) {
+                        dragging.animate()
+                            .translationX(0)
+                            .translationY(0)
+                            .setDuration(320)
+                            .setUpdateListener(A -> {
+                                invalidate();
+                                ScrollSlidingTextTabStrip.this.invalidate();
+                            })
+                            .setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT)
+                            .start();
+                    }
+                    dragging = null;
+                } else if (ev.getAction() == MotionEvent.ACTION_CANCEL) {
+
+                    if (dragging != null) {
+                        dragging.animate()
+                            .translationX(0)
+                            .translationY(0)
+                            .setDuration(320)
+                            .setUpdateListener(A -> {
+                                invalidate();
+                                ScrollSlidingTextTabStrip.this.invalidate();
+                            })
+                            .setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT)
+                            .start();
+                    }
+                    dragging = null;
+                }
+                return dragging != null || super.dispatchTouchEvent(ev);
+            }
         };
         tabsContainer.setOrientation(LinearLayout.HORIZONTAL);
-        tabsContainer.setPadding(AndroidUtilities.dp(7), 0, AndroidUtilities.dp(7), 0);
+        tabsContainer.setPadding(dp(7), 0, dp(7), 0);
         tabsContainer.setLayoutParams(new LayoutParams(LayoutParams.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         addView(tabsContainer);
     }
@@ -161,8 +343,8 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView {
         if (newTab == null || prevTab == null) {
             return;
         }
-        int newColor = Theme.getColor(activeTextColorKey, resourcesProvider);
-        int prevColor = Theme.getColor(unactiveTextColorKey, resourcesProvider);
+        int newColor = processColor(Theme.getColor(activeTextColorKey, resourcesProvider));
+        int prevColor = processColor(Theme.getColor(unactiveTextColorKey, resourcesProvider));
 
         int r1 = Color.red(newColor);
         int g1 = Color.green(newColor);
@@ -214,6 +396,14 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView {
         return tabsContainer;
     }
 
+    public ArrayList<Integer> getTabIds() {
+        final ArrayList<Integer> ids = new ArrayList<>();
+        for (int i = 0; i < tabsContainer.getChildCount(); ++i) {
+            ids.add(positionToId.get(i));
+        }
+        return ids;
+    }
+
     @Keep
     public float getAnimationIdicatorProgress() {
         return animationIdicatorProgress;
@@ -225,9 +415,9 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView {
 
     public SparseArray<View> removeTabs() {
         SparseArray<View> views = new SparseArray<>();
-        for (int i = 0; i < getChildCount(); i++) {
-            View child = getChildAt(i);
-            views.get(positionToId.get(i), child);
+        for (int i = 0; i < tabsContainer.getChildCount(); i++) {
+            View child = tabsContainer.getChildAt(i);
+            views.put(positionToId.get(i), child);
         }
         positionToId.clear();
         idToPosition.clear();
@@ -270,58 +460,62 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView {
             viewsCache.delete(id);
         }
         if (tab == null) {
-            tab = new TextView(getContext()) {
+            tab = new AnimatedEmojiSpan.TextViewEmojis(getContext()) {
                 @Override
                 public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
                     super.onInitializeAccessibilityNodeInfo(info);
                     info.setSelected(selectedTabId == id);
                 }
-        };
-            tab.setWillNotDraw(false);
+
+                private Shaker shaker;
+                private AnimatedFloat reorderingAlpha = new AnimatedFloat(this, 360, CubicBezierInterpolator.EASE_OUT_QUINT);
+                private boolean isReordering() {
+                    return delegate != null && reordering && delegate.canReorder(id);
+                }
+                @Override
+                protected void onDraw(Canvas canvas) {
+                    final float reordering = reorderingAlpha.set(ScrollSlidingTextTabStrip.this.reordering);
+                    if (delegate != null && delegate.canReorder(id)) {
+                        if (reordering > 0) {
+                            if (shaker == null) {
+                                shaker = new Shaker(this);
+                            }
+                            canvas.save();
+                            shaker.concat(canvas, reordering, getWidth() / 2.0f, getHeight() / 2.0f);
+                        }
+                        super.onDraw(canvas);
+                        if (reordering > 0) {
+                            canvas.restore();
+                        }
+                    } else {
+                        if (reordering > 0) {
+                            canvas.saveLayerAlpha(0, 0, getWidth(), getHeight(), (int) (0xFF * lerp(1.0f, 0.5f, reordering)));
+                        }
+                        super.onDraw(canvas);
+                        if (reordering > 0) {
+                            canvas.restore();
+                        }
+                    }
+                }
+            };
             tab.setGravity(Gravity.CENTER);
-            tab.setBackgroundDrawable(Theme.createSelectorDrawable(Theme.getColor(selectorColorKey, resourcesProvider), 3));
+            tab.setTextAlignment(TEXT_ALIGNMENT_CENTER);
+            tab.setBackground(Theme.createSelectorDrawable(Theme.multAlpha(processColor(Theme.getColor(activeTextColorKey, resourcesProvider)), .15f), 3));
             tab.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
-            tab.setSingleLine(true);
-            tab.setTypeface(AndroidUtilities.getTypeface("fonts/rmedium.ttf"));
-            tab.setPadding(AndroidUtilities.dp(16), 0, AndroidUtilities.dp(16), 0);
+//            tab.setSingleLine(true);
+            tab.setMaxLines(2);
+            tab.setTypeface(AndroidUtilities.bold());
+            tab.setPadding(dp(16), 0, dp(16), 0);
             tab.setOnClickListener(v -> {
-                int position1 = tabsContainer.indexOfChild(v);
-                if (position1 < 0) {
-                    return;
-                }
-                if (position1 == currentPosition && delegate != null) {
-                    delegate.onSamePageSelected();
-                    return;
-                }
-                boolean scrollingForward = currentPosition < position1;
-                scrollingToChild = -1;
-                previousPosition = currentPosition;
-                currentPosition = position1;
-                selectedTabId = id;
-
-                if (animatingIndicator) {
-                    AndroidUtilities.cancelRunOnUIThread(animationRunnable);
-                    animatingIndicator = false;
-                }
-
-                animationTime = 0;
-                animatingIndicator = true;
-                animateIndicatorStartX = indicatorX;
-                animateIndicatorStartWidth = indicatorWidth;
-
-                TextView nextChild = (TextView) v;
-                animateIndicatorToWidth = getChildWidth(nextChild);
-                animateIndicatorToX = nextChild.getLeft() + (nextChild.getMeasuredWidth() - animateIndicatorToWidth) / 2;
-                setEnabled(false);
-
-                AndroidUtilities.runOnUIThread(animationRunnable, 16);
-
-                if (delegate != null) {
-                    delegate.onPageSelected(id, scrollingForward);
-                }
-                scrollToChild(position1);
+                scrollTo(id, tabsContainer.indexOfChild(v), v);
             });
+            tab.setOnLongClickListener(v -> {
+                if (reordering) return false;
+                return delegate != null && delegate.showOptions(id, v);
+            });
+            NotificationCenter.listenEmojiLoading(tab);
         }
+        text = Emoji.replaceEmoji(text, tab.getPaint().getFontMetricsInt(), false);
         tab.setText(text);
         int tabWidth = (int) Math.ceil(tab.getPaint().measureText(text, 0, text.length())) + tab.getPaddingLeft() + tab.getPaddingRight();
         tabsContainer.addView(tab, LayoutHelper.createLinear(0, LayoutHelper.MATCH_PARENT));
@@ -332,31 +526,91 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView {
         }
     }
 
+    public void scrollTo(int pageId, int position1, View v) {
+        if (position1 < 0 || v == null && animatingIndicator) {
+            return;
+        }
+        if (position1 == currentPosition && delegate != null) {
+            delegate.onSamePageSelected();
+            return;
+        }
+        boolean scrollingForward = currentPosition < position1;
+        scrollingToChild = -1;
+        previousPosition = currentPosition;
+        currentPosition = position1;
+        selectedTabId = pageId;
+
+        if (animatingIndicator) {
+            AndroidUtilities.cancelRunOnUIThread(animationRunnable);
+            animatingIndicator = false;
+        }
+
+        animationTime = 0;
+        animatingIndicator = true;
+        animateIndicatorStartX = indicatorX;
+        animateIndicatorStartWidth = indicatorWidth;
+
+        if (v != null) {
+            TextView nextChild = (TextView) v;
+            animateIndicatorToWidth = getChildWidth(nextChild);
+            animateIndicatorToX = nextChild.getLeft() + (nextChild.getMeasuredWidth() - animateIndicatorToWidth) / 2;
+        }
+        setEnabled(false);
+
+        AndroidUtilities.runOnUIThread(animationRunnable, 16);
+
+        if (delegate != null) {
+            delegate.onPageSelected(pageId, scrollingForward);
+        }
+        scrollToChild(position1, true);
+    }
+
+    public void scrollTo(int pageId) {
+        scrollTo(pageId, idToPosition.get(pageId), null);
+    }
+
     public void finishAddingTabs() {
         int count = tabsContainer.getChildCount();
         for (int a = 0; a < count; a++) {
             TextView tab = (TextView) tabsContainer.getChildAt(a);
             tab.setTag(currentPosition == a ? activeTextColorKey : unactiveTextColorKey);
-            tab.setTextColor(Theme.getColor(currentPosition == a ? activeTextColorKey : unactiveTextColorKey, resourcesProvider));
+            tab.setTextColor(processColor(Theme.getColor(currentPosition == a ? activeTextColorKey : unactiveTextColorKey, resourcesProvider)));
             if (a == 0) {
+                int prevWidth = tab.getLayoutParams().width;
                 tab.getLayoutParams().width = count == 1 ? LayoutHelper.WRAP_CONTENT : 0;
+                if (prevWidth != tab.getLayoutParams().width) {
+                    tab.requestLayout();
+                }
             }
         }
     }
 
-    public void setColors(String line, String active, String unactive, String selector) {
+    public void setColors(int line, int active, int unactive, int selector) {
         tabLineColorKey = line;
         activeTextColorKey = active;
         unactiveTextColorKey = unactive;
         selectorColorKey = selector;
-        selectorDrawable.setColor(Theme.getColor(tabLineColorKey, resourcesProvider));
+        selectorDrawable.setColor(processColor(Theme.getColor(tabLineColorKey, resourcesProvider)));
+    }
+
+    public void updateColors() {
+        int count = tabsContainer.getChildCount();
+        for (int a = 0; a < count; a++) {
+            TextView tab = (TextView) tabsContainer.getChildAt(a);
+            tab.setTextColor(processColor(Theme.getColor(currentPosition == a ? activeTextColorKey : unactiveTextColorKey, resourcesProvider)));
+            tab.setBackground(Theme.createSelectorDrawable(Theme.multAlpha(processColor(Theme.getColor(activeTextColorKey, resourcesProvider)), .15f), 3));
+        }
+        selectorDrawable.setColor(processColor(Theme.getColor(tabLineColorKey, resourcesProvider)));
+        invalidate();
     }
 
     public int getCurrentTabId() {
         return selectedTabId;
     }
 
+    private boolean setInitialTab;
     public void setInitialTabId(int id) {
+        setInitialTab = true;
         selectedTabId = id;
         int pos = idToPosition.get(id);
         TextView child = (TextView) tabsContainer.getChildAt(pos);
@@ -381,10 +635,21 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView {
         boolean result = super.drawChild(canvas, child, drawingTime);
         if (child == tabsContainer) {
             final int height = getMeasuredHeight();
-            selectorDrawable.setAlpha((int) (255 * tabsContainer.getAlpha()));
-            float x = indicatorX + indicatorXAnimationDx;
-            float w = x + indicatorWidth + indicatorWidthAnimationDx;
-            selectorDrawable.setBounds((int) x, height - AndroidUtilities.dpr(4), (int) w, height);
+            float l = indicatorX + indicatorXAnimationDx;
+            float r = l + indicatorWidth + indicatorWidthAnimationDx;
+
+            final View current = tabsContainer.getChildAt(currentPosition);
+            if (reordering && current != null) {
+                l += current.getTranslationX();
+                r += current.getTranslationX();
+            }
+            selectorDrawable.setAlpha((int) (0xFF * tabsContainer.getAlpha()));
+            selectorDrawable.setBounds(
+                (int) l,
+                height - dpr(4),
+                (int) r,
+                height
+            );
             selectorDrawable.draw(canvas);
         }
         return result;
@@ -392,11 +657,13 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView {
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        int width = MeasureSpec.getSize(widthMeasureSpec) - AndroidUtilities.dp(22);
+        int width = MeasureSpec.getSize(widthMeasureSpec) - dp(22);
         int count = tabsContainer.getChildCount();
         for (int a = 0; a < count; a++) {
             View child = tabsContainer.getChildAt(a);
             LinearLayout.LayoutParams layoutParams = (LinearLayout.LayoutParams) child.getLayoutParams();
+            float prevWeight = layoutParams.weight;
+            int prevWidth = layoutParams.width;
             if (allTextWidth > width) {
                 layoutParams.weight = 0;
                 layoutParams.width = LinearLayout.LayoutParams.WRAP_CONTENT;
@@ -408,36 +675,52 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView {
                     layoutParams.weight = 0.0f;
                     layoutParams.width = LayoutHelper.WRAP_CONTENT;
                 } else {
-                    layoutParams.weight = 1.0f / allTextWidth * positionToWidth.get(a);
-                    layoutParams.width = 0;
+                    layoutParams.weight = AndroidUtilities.lerp(1.0f / count, 1.0f / allTextWidth * positionToWidth.get(a), .5f);
+                    layoutParams.width = LayoutHelper.WRAP_CONTENT;
                 }
             }
+            if (Math.abs(prevWeight - layoutParams.weight) > 0.001f || prevWidth != layoutParams.width) {
+                child.setLayoutParams(layoutParams);
+                child.requestLayout();
+            }
         }
+        float weightSum = tabsContainer.getWeightSum();
         if (count == 1 || allTextWidth > width) {
             tabsContainer.setWeightSum(0.0f);
         } else {
             tabsContainer.setWeightSum(1.0f);
         }
+        if (Math.abs(weightSum - tabsContainer.getWeightSum()) > 0.1f) {
+            tabsContainer.requestLayout();
+        }
 
         super.onMeasure(widthMeasureSpec, heightMeasureSpec);
     }
 
-    private void scrollToChild(int position) {
+    private void scrollToChild(int position, boolean smooth) {
         if (tabCount == 0 || scrollingToChild == position) {
             return;
         }
         scrollingToChild = position;
-        TextView child = (TextView) tabsContainer.getChildAt(position);
+        final TextView child = (TextView) tabsContainer.getChildAt(position);
         if (child == null) {
             return;
         }
-        int currentScrollX = getScrollX();
-        int left = child.getLeft();
-        int width = child.getMeasuredWidth();
-        if (left - AndroidUtilities.dp(50) < currentScrollX) {
-            smoothScrollTo(left - AndroidUtilities.dp(50), 0);
-        } else if (left + width + AndroidUtilities.dp(21) > currentScrollX + getWidth()) {
-            smoothScrollTo(left + width, 0);
+        final int currentScrollX = getScrollX();
+        final int left = child.getLeft();
+        final int width = child.getMeasuredWidth();
+        if (left - dp(50) < currentScrollX) {
+            if (smooth) {
+                smoothScrollTo(left - dp(50), 0);
+            } else {
+                scrollTo(left - dp(50), 0);
+            }
+        } else if (left + width + dp(21) > currentScrollX + getWidth()) {
+            if (smooth) {
+                smoothScrollTo(left + width, 0);
+            } else {
+                scrollTo(left + width, 0);
+            }
         }
     }
 
@@ -456,16 +739,16 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView {
                     delegate.onPageScrolled(1.0f);
                 }
             }
-            TextView child = (TextView) tabsContainer.getChildAt(currentPosition);
+            final TextView child = (TextView) tabsContainer.getChildAt(currentPosition);
             if (child != null) {
                 indicatorWidth = getChildWidth(child);
                 indicatorX = child.getLeft() + (child.getMeasuredWidth() - indicatorWidth) / 2;
 
                 if (animateFromIndicaxtorX > 0 && animateFromIndicatorWidth > 0) {
                     if (animateFromIndicaxtorX != indicatorX || animateFromIndicatorWidth != indicatorWidth) {
-                        int dX = animateFromIndicaxtorX - indicatorX;
-                        int dW = animateFromIndicatorWidth - indicatorWidth;
-                        ValueAnimator valueAnimator = ValueAnimator.ofFloat(1f, 0);
+                        final int dX = animateFromIndicaxtorX - indicatorX;
+                        final int dW = animateFromIndicatorWidth - indicatorWidth;
+                        final ValueAnimator valueAnimator = ValueAnimator.ofFloat(1f, 0);
                         valueAnimator.addUpdateListener(valueAnimator1 -> {
                             float v = (float) valueAnimator1.getAnimatedValue();
                             indicatorXAnimationDx = dX * v;
@@ -503,6 +786,9 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView {
         if (position < 0) {
             return;
         }
+        if (currentPosition == position) {
+            return;
+        }
         if (progress < 0) {
             progress = 0;
         } else if (progress > 1.0f) {
@@ -520,7 +806,7 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView {
                 child.setTag(unactiveTextColorKey);
                 nextChild.setTag(activeTextColorKey);
             }
-            scrollToChild(tabsContainer.indexOfChild(nextChild));
+            scrollToChild(tabsContainer.indexOfChild(nextChild), true);
         }
         if (progress >= 1.0f) {
             currentPosition = position;
@@ -531,7 +817,7 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView {
     private int getChildWidth(TextView child) {
         Layout layout = child.getLayout();
         if (layout != null) {
-            return (int) Math.ceil(layout.getLineWidth(0)) + AndroidUtilities.dp(2);
+            return (int) Math.ceil(layout.getLineWidth(0)) + dp(2);
         } else {
             return child.getMeasuredWidth();
         }
@@ -549,9 +835,9 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView {
             tabsContainer.getChildAt(a).setSelected(a == position);
         }
         if (first == position && position > 1) {
-            scrollToChild(position - 1);
+            scrollToChild(position - 1, true);
         } else {
-            scrollToChild(position);
+            scrollToChild(position, true);
         }
         invalidate();
     }
@@ -559,5 +845,15 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView {
     public void recordIndicatorParams() {
         animateFromIndicaxtorX = indicatorX;
         animateFromIndicatorWidth = indicatorWidth;
+    }
+
+    private boolean reordering;
+    public boolean isReordering() {
+        return reordering;
+    }
+    public void setReordering(boolean reordering) {
+        if (this.reordering == reordering) return;
+        this.reordering = reordering;
+        AndroidUtilities.forEachViews(tabsContainer, View::invalidate);
     }
 }

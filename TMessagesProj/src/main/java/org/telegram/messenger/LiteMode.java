@@ -1,13 +1,11 @@
 package org.telegram.messenger;
 
-
+import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.BatteryManager;
 import android.os.Build;
-import android.os.PowerManager;
-import android.util.SparseArray;
-import android.util.SparseIntArray;
 
 import androidx.annotation.RequiresApi;
 import androidx.core.math.MathUtils;
@@ -19,9 +17,6 @@ import org.telegram.ui.Components.AnimatedEmojiDrawable;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Iterator;
-
-import org.telegram.ui.ActionBar.Theme;
-import org.telegram.ui.Components.AnimatedEmojiDrawable;
 
 public class LiteMode {
 
@@ -45,18 +40,23 @@ public class LiteMode {
     public static final int FLAG_CHAT_SPOILER = 128;
     public static final int FLAG_CHAT_BLUR = 256;
     public static final int FLAG_CHAT_SCALE = 32768;
-    public static final int FLAGS_CHAT = FLAG_CHAT_BACKGROUND | FLAG_CHAT_FORUM_TWOCOLUMN | FLAG_CHAT_SPOILER | FLAG_CHAT_BLUR | FLAG_CHAT_SCALE;
+    public static final int FLAG_CHAT_THANOS = 65536;
+    public static final int FLAG_LIQUID_GLASS = 1 << 18;
+    public static final int FLAGS_CHAT = FLAG_CHAT_BACKGROUND | FLAG_CHAT_FORUM_TWOCOLUMN | FLAG_CHAT_SPOILER | FLAG_CHAT_BLUR | FLAG_CHAT_SCALE | FLAG_CHAT_THANOS | FLAG_LIQUID_GLASS;
 
     public static final int FLAG_CALLS_ANIMATIONS = 512;
     public static final int FLAG_AUTOPLAY_VIDEOS = 1024;
     public static final int FLAG_AUTOPLAY_GIFS = 2048;
+    public static final int FLAG_PARTICLES = 1 << 17;
 
     public static int PRESET_LOW = (
         FLAG_ANIMATED_EMOJI_CHAT_PREMIUM |
         FLAG_ANIMATED_EMOJI_KEYBOARD_PREMIUM |
         FLAG_ANIMATED_EMOJI_REACTIONS_PREMIUM |
-        FLAG_AUTOPLAY_GIFS
-    ); // 2076
+        FLAG_AUTOPLAY_GIFS |
+        FLAG_CHAT_THANOS |
+        FLAG_PARTICLES
+    ); // 198684
     public static int PRESET_MEDIUM = (
         FLAGS_ANIMATED_STICKERS |
         FLAG_ANIMATED_EMOJI_KEYBOARD_PREMIUM |
@@ -65,16 +65,24 @@ public class LiteMode {
         FLAG_CHAT_FORUM_TWOCOLUMN |
         FLAG_CALLS_ANIMATIONS |
         FLAG_AUTOPLAY_VIDEOS |
-        FLAG_AUTOPLAY_GIFS
-    ); // 7775
+        FLAG_AUTOPLAY_GIFS |
+        FLAG_CHAT_THANOS |
+        FLAG_PARTICLES
+    ); // 204383
     public static int PRESET_HIGH = (
         FLAGS_ANIMATED_STICKERS |
         FLAGS_ANIMATED_EMOJI |
-        FLAGS_CHAT |
+        FLAG_CHAT_BACKGROUND |
+        FLAG_CHAT_FORUM_TWOCOLUMN |
+        FLAG_CHAT_SPOILER |
+        FLAG_CHAT_BLUR |
+        FLAG_CHAT_SCALE |
+        FLAG_CHAT_THANOS |
         FLAG_CALLS_ANIMATIONS |
         FLAG_AUTOPLAY_VIDEOS |
-        FLAG_AUTOPLAY_GIFS
-    ); // 65535
+        FLAG_AUTOPLAY_GIFS |
+        FLAG_PARTICLES
+    ); // 262143
     public static int PRESET_POWER_SAVER = 0;
 
     private static int BATTERY_LOW = 10;
@@ -114,11 +122,12 @@ public class LiteMode {
 
     @RequiresApi(api = Build.VERSION_CODES.LOLLIPOP)
     public static int getBatteryLevel() {
-        if (lastBatteryLevelCached < 0 || System.currentTimeMillis() - lastBatteryLevelChecked > 1000 * 12) {
+        long time = 0;
+        if (lastBatteryLevelCached < 0 || (time = System.currentTimeMillis()) - lastBatteryLevelChecked > 1000 * 12) {
             BatteryManager batteryManager = (BatteryManager) ApplicationLoader.applicationContext.getSystemService(Context.BATTERY_SERVICE);
             if (batteryManager != null) {
                 lastBatteryLevelCached = batteryManager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
-                lastBatteryLevelChecked = System.currentTimeMillis();
+                lastBatteryLevelChecked = time;
             }
         }
         return lastBatteryLevelCached;
@@ -138,6 +147,10 @@ public class LiteMode {
     }
 
     public static boolean isEnabled(int flag) {
+        if (flag == FLAG_CHAT_FORUM_TWOCOLUMN && AndroidUtilities.isTablet()) {
+            // always enabled for tablets
+            return true;
+        }
         return (getValue() & preprocessFlag(flag)) > 0;
     }
 
@@ -197,8 +210,23 @@ public class LiteMode {
         }
 
         final SharedPreferences preferences = MessagesController.getGlobalMainSettings();
-        if (!preferences.contains("lite_mode2")) {
-            if (preferences.contains("lite_mode")) {
+        if (!preferences.contains("lite_mode6")) {
+            if (preferences.contains("lite_mode5")) {
+                defaultValue = preferences.getInt("lite_mode5", defaultValue);
+                defaultValue &=~ FLAG_LIQUID_GLASS;
+                preferences.edit().putInt("lite_mode6", defaultValue).apply();
+            } else if (preferences.contains("lite_mode4")) {
+                defaultValue = preferences.getInt("lite_mode4", defaultValue);
+                preferences.edit().putInt("lite_mode5", defaultValue).apply();
+            } else if (preferences.contains("lite_mode3")) {
+                defaultValue = preferences.getInt("lite_mode3", defaultValue);
+                defaultValue |= FLAG_PARTICLES;
+                preferences.edit().putInt("lite_mode5", defaultValue).apply();
+            } else if (preferences.contains("lite_mode2")) {
+                defaultValue = preferences.getInt("lite_mode2", defaultValue);
+                defaultValue |= FLAG_CHAT_THANOS;
+                preferences.edit().putInt("lite_mode3", defaultValue).apply();
+            } else if (preferences.contains("lite_mode")) {
                 defaultValue = preferences.getInt("lite_mode", defaultValue);
                 if (defaultValue == 4095) {
                     defaultValue = PRESET_HIGH;
@@ -249,7 +277,7 @@ public class LiteMode {
         }
 
         int prevValue = value;
-        value = preferences.getInt("lite_mode2", defaultValue);
+        value = preferences.getInt("lite_mode6", defaultValue);
         if (loaded) {
             onFlagsUpdate(prevValue, value);
         }
@@ -258,7 +286,7 @@ public class LiteMode {
     }
 
     public static void savePreference() {
-        MessagesController.getGlobalMainSettings().edit().putInt("lite_mode2", value).putInt("lite_mode_battery_level", powerSaverLevel).apply();
+        MessagesController.getGlobalMainSettings().edit().putInt("lite_mode6", value).putInt("lite_mode_battery_level", powerSaverLevel).apply();
     }
 
     public static int getPowerSaverLevel() {
@@ -306,7 +334,10 @@ public class LiteMode {
             AnimatedEmojiDrawable.updateAll();
         }
         if ((changedFlags & FLAG_CHAT_BACKGROUND) > 0) {
-            Theme.reloadWallpaper();
+            SvgHelper.SvgDrawable.updateLiteValues();
+        }
+        if ((changedFlags & FLAG_CHAT_BACKGROUND) > 0) {
+            Theme.reloadWallpaper(true);
         }
     }
 
@@ -321,6 +352,14 @@ public class LiteMode {
     public static void removeOnPowerSaverAppliedListener(Utilities.Callback<Boolean> listener) {
         if (onPowerSaverAppliedListeners != null) {
             onPowerSaverAppliedListeners.remove(listener);
+        }
+    }
+
+    public static class BatteryReceiver extends BroadcastReceiver {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            lastBatteryLevelChecked = 0;
+            getValue();
         }
     }
 }

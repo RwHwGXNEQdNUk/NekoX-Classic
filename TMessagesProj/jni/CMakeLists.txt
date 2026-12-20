@@ -1,29 +1,23 @@
-cmake_minimum_required(VERSION 3.6.0)
+cmake_minimum_required(VERSION 3.10.2)
 
-set(CMAKE_CXX_FLAGS "-std=c++14 -DANDROID")
-set(CMAKE_C_FLAGS "-w -std=c11 -DANDROID -D_LARGEFILE_SOURCE=1")
+set(CMAKE_CXX_FLAGS "-std=c++14 -DANDROID -g")
+set(CMAKE_C_FLAGS "-w -std=c11 -DANDROID -D_LARGEFILE_SOURCE=1 -g")
 set(CMAKE_ASM_FLAGS "${CFLAGS} -x assembler-with-cpp")
 set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -ffunction-sections -fdata-sections")
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -ffunction-sections -fdata-sections")
-set(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} -Wl,--exclude-libs,libtgvoip.a,libtgcalls.a,libtgcalls_tp.a,libtgnet.a,liblz4.a,libwebp.a,libflac.a,librlottie.a,libsqlite.a,
-${CMAKE_HOME_DIRECTORY}/ffmpeg/build/${ANDROID_ABI}/lib/libswscale.a,
-${CMAKE_HOME_DIRECTORY}/ffmpeg/build/${ANDROID_ABI}/lib/libavformat.a,
-${CMAKE_HOME_DIRECTORY}/ffmpeg/build/${ANDROID_ABI}/lib/libavcodec.a,
-${CMAKE_HOME_DIRECTORY}/ffmpeg/build/${ANDROID_ABI}/lib/libavresample.a,
-${CMAKE_HOME_DIRECTORY}/ffmpeg/build/${ANDROID_ABI}/lib/libavutil.a,
-${CMAKE_HOME_DIRECTORY}/ffmpeg/build/${ANDROID_ABI}/lib/libswresample.a,
-${CMAKE_HOME_DIRECTORY}/libvpx/build/${ANDROID_ABI}/lib/libvpx.a,
-${CMAKE_HOME_DIRECTORY}/boringssl/build/${ANDROID_ABI}/ssl/libssl.a,
-${CMAKE_HOME_DIRECTORY}/boringssl/build/${ANDROID_ABI}/crypto/libcrypto.a")
-
-if(CMAKE_BUILD_TYPE STREQUAL "Debug")
-    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -O0 -g")
-    set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -O0 -g")
-else()
-    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -O3 -Os -DNDEBUG")
-    set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -O3 -Os -DNDEBUG")
-    set(LINKER_FLAGS "${LINKER_FLAGS} -Wl,-exclude-libs,ALL -Wl,--gc-sections -Wl,--strip-all")
-endif()
+set(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} -Wl,--exclude-libs,libtgvoip.a,libtgcalls.a,libtgcalls_tp.a,libtgnet.a,libflac.a,librlottie.a,libsqlite.a,
+${CMAKE_HOME_DIRECTORY}/ffmpeg/${ANDROID_ABI}/libswscale.a,
+${CMAKE_HOME_DIRECTORY}/ffmpeg/${ANDROID_ABI}/libavformat.a,
+${CMAKE_HOME_DIRECTORY}/ffmpeg/${ANDROID_ABI}/libavcodec.a,
+${CMAKE_HOME_DIRECTORY}/ffmpeg/${ANDROID_ABI}/libavresample.a,
+${CMAKE_HOME_DIRECTORY}/ffmpeg/${ANDROID_ABI}/libavutil.a,
+${CMAKE_HOME_DIRECTORY}/ffmpeg/${ANDROID_ABI}/libswresample.a,
+${CMAKE_HOME_DIRECTORY}/ffmpeg/${ANDROID_ABI}/libvpx.a,
+${CMAKE_HOME_DIRECTORY}/ffmpeg/${ANDROID_ABI}/libdav1d.a,
+${CMAKE_HOME_DIRECTORY}/boringssl/lib/${ANDROID_ABI}/libssl.a,
+${CMAKE_HOME_DIRECTORY}/boringssl/lib/${ANDROID_ABI}/libcrypto.a,
+${CMAKE_HOME_DIRECTORY}/tde2e/${ANDROID_ABI}/libtde2e.a,
+${CMAKE_HOME_DIRECTORY}/tde2e/${ANDROID_ABI}/libtdutils.a")
 
 if (${ANDROID_ABI} STREQUAL "armeabi-v7a" OR ${ANDROID_ABI} STREQUAL "arm64-v8a")
     enable_language(ASM)
@@ -32,155 +26,163 @@ else()
 endif()
 
 add_library(avutil STATIC IMPORTED)
-set_target_properties(avutil PROPERTIES IMPORTED_LOCATION ${CMAKE_HOME_DIRECTORY}/ffmpeg/build/${ANDROID_ABI}/lib/libavutil.a)
+set_target_properties(avutil PROPERTIES IMPORTED_LOCATION ${CMAKE_HOME_DIRECTORY}/ffmpeg/${ANDROID_ABI}/libavutil.a)
 
 add_library(avformat STATIC IMPORTED)
-set_target_properties(avformat PROPERTIES IMPORTED_LOCATION ${CMAKE_HOME_DIRECTORY}/ffmpeg/build/${ANDROID_ABI}/lib/libavformat.a)
+set_target_properties(avformat PROPERTIES IMPORTED_LOCATION ${CMAKE_HOME_DIRECTORY}/ffmpeg/${ANDROID_ABI}/libavformat.a)
 
 add_library(avcodec STATIC IMPORTED)
-set_target_properties(avcodec PROPERTIES IMPORTED_LOCATION ${CMAKE_HOME_DIRECTORY}/ffmpeg/build/${ANDROID_ABI}/lib/libavcodec.a)
+set_target_properties(avcodec PROPERTIES IMPORTED_LOCATION ${CMAKE_HOME_DIRECTORY}/ffmpeg/${ANDROID_ABI}/libavcodec.a)
 
 add_library(avresample STATIC IMPORTED)
-set_target_properties(avresample PROPERTIES IMPORTED_LOCATION ${CMAKE_HOME_DIRECTORY}/ffmpeg/build/${ANDROID_ABI}/lib/libavresample.a)
+set_target_properties(avresample PROPERTIES IMPORTED_LOCATION ${CMAKE_HOME_DIRECTORY}/ffmpeg/${ANDROID_ABI}/libavresample.a)
 
 add_library(swresample STATIC IMPORTED)
-set_target_properties(swresample PROPERTIES IMPORTED_LOCATION ${CMAKE_HOME_DIRECTORY}/ffmpeg/build/${ANDROID_ABI}/lib/libswresample.a)
+set_target_properties(swresample PROPERTIES IMPORTED_LOCATION ${CMAKE_HOME_DIRECTORY}/ffmpeg/${ANDROID_ABI}/libswresample.a)
 
 add_library(swscale STATIC IMPORTED)
-set_target_properties(swscale PROPERTIES IMPORTED_LOCATION ${CMAKE_HOME_DIRECTORY}/ffmpeg/build/${ANDROID_ABI}/lib/libswscale.a)
+set_target_properties(swscale PROPERTIES IMPORTED_LOCATION ${CMAKE_HOME_DIRECTORY}/ffmpeg/${ANDROID_ABI}/libswscale.a)
 
 add_library(crypto STATIC IMPORTED)
-set_target_properties(crypto PROPERTIES IMPORTED_LOCATION ${CMAKE_HOME_DIRECTORY}/boringssl/build/${ANDROID_ABI}/crypto/libcrypto.a)
+set_target_properties(crypto PROPERTIES IMPORTED_LOCATION ${CMAKE_HOME_DIRECTORY}/boringssl/lib/${ANDROID_ABI}/libcrypto.a)
 
 add_library(ssl STATIC IMPORTED)
-set_target_properties(ssl PROPERTIES IMPORTED_LOCATION ${CMAKE_HOME_DIRECTORY}/boringssl/build/${ANDROID_ABI}/ssl/libssl.a)
+set_target_properties(ssl PROPERTIES IMPORTED_LOCATION ${CMAKE_HOME_DIRECTORY}/boringssl/lib/${ANDROID_ABI}/libssl.a)
 
 add_library(libvpx STATIC IMPORTED)
-set_target_properties(libvpx PROPERTIES IMPORTED_LOCATION ${CMAKE_HOME_DIRECTORY}/libvpx/build/${ANDROID_ABI}/lib/libvpx.a)
+set_target_properties(libvpx PROPERTIES IMPORTED_LOCATION ${CMAKE_HOME_DIRECTORY}/ffmpeg/${ANDROID_ABI}/libvpx.a)
 
+add_library(libdav1d STATIC IMPORTED)
+set_target_properties(libdav1d PROPERTIES IMPORTED_LOCATION ${CMAKE_HOME_DIRECTORY}/ffmpeg/${ANDROID_ABI}/libdav1d.a)
+
+add_library(tde2e STATIC IMPORTED)
+set_target_properties(tde2e PROPERTIES IMPORTED_LOCATION ${CMAKE_HOME_DIRECTORY}/tde2e/${ANDROID_ABI}/libtde2e.a)
+
+add_library(tdutils STATIC IMPORTED)
+set_target_properties(tdutils PROPERTIES IMPORTED_LOCATION ${CMAKE_HOME_DIRECTORY}/tde2e/${ANDROID_ABI}/libtdutils.a)
 
 #tgnet
-add_library(mozjpeg STATIC
-        mozjpeg/cjpeg.c mozjpeg/cdjpeg.c mozjpeg/rdgif.c mozjpeg/rdppm.c mozjpeg/rdjpeg.c mozjpeg/rdswitch.c mozjpeg/rdbmp.c
-        mozjpeg/rdtarga.c mozjpeg/wrbmp.c mozjpeg/wrtarga.c mozjpeg/djpeg.c mozjpeg/cdjpeg.c mozjpeg/rdcolmap.c mozjpeg/rdswitch.c
-        mozjpeg/wrgif.c mozjpeg/wrppm.c mozjpeg/jpegtran.c mozjpeg/cdjpeg.c mozjpeg/rdswitch.c mozjpeg/transupp.c mozjpeg/turbojpeg.c
-        mozjpeg/jdatadst-tj.c mozjpeg/jdatasrc-tj.c mozjpeg/jcapimin.c mozjpeg/jcapistd.c mozjpeg/jccoefct.c mozjpeg/jccolor.c
-        mozjpeg/jcdctmgr.c mozjpeg/jchuff.c mozjpeg/jcext.c mozjpeg/jcicc.c mozjpeg/jcinit.c mozjpeg/jcmainct.c mozjpeg/jcmarker.c
-        mozjpeg/jcmaster.c mozjpeg/jcomapi.c mozjpeg/jcparam.c mozjpeg/jcphuff.c mozjpeg/jcprepct.c mozjpeg/jcsample.c
-        mozjpeg/jctrans.c mozjpeg/jdapimin.c mozjpeg/jdapistd.c mozjpeg/jdatadst.c mozjpeg/jdatasrc.c
-        mozjpeg/jdcoefct.c mozjpeg/jdcolor.c mozjpeg/jddctmgr.c mozjpeg/jdhuff.c mozjpeg/jdicc.c mozjpeg/jdinput.c
-        mozjpeg/jdmainct.c mozjpeg/jdmarker.c mozjpeg/jdmaster.c mozjpeg/jdmerge.c mozjpeg/jdphuff.c mozjpeg/jdpostct.c mozjpeg/jdsample.c
-        mozjpeg/jdtrans.c mozjpeg/jerror.c mozjpeg/jfdctflt.c mozjpeg/jfdctfst.c mozjpeg/jfdctint.c mozjpeg/jidctflt.c mozjpeg/jidctfst.c
-        mozjpeg/jidctint.c mozjpeg/jidctred.c mozjpeg/jquant1.c mozjpeg/jquant2.c mozjpeg/jutils.c mozjpeg/jmemmgr.c mozjpeg/jmemnobs.c)
-target_compile_options(mozjpeg PUBLIC
-        -Os)
-set_target_properties(mozjpeg PROPERTIES
-        ANDROID_ARM_MODE arm)
-target_compile_definitions(mozjpeg PUBLIC
-        BMP_SUPPORTED GIF_SUPPORTED PPM_SUPPORTED TARGA_SUPPORTED)
-target_include_directories(mozjpeg PUBLIC
-        mozjpeg
-        mozjpeg/simd/nasm)
-
-if (${ANDROID_ABI} STREQUAL "armeabi-v7a")
-    target_sources(mozjpeg PRIVATE
-            mozjpeg/simd/arm/jsimd_neon.S
-            mozjpeg/simd/arm/jsimd.c)
-    target_compile_definitions(mozjpeg PUBLIC
-            SIZEOF_SIZE_T=4)
-elseif (${ANDROID_ABI} STREQUAL "arm64-v8a")
-    target_sources(mozjpeg PRIVATE
-            mozjpeg/simd/arm64/jsimd_neon.S
-            mozjpeg/simd/arm64/jsimd.c)
-    target_compile_definitions(mozjpeg PUBLIC
-            SIZEOF_SIZE_T=8)
-elseif (${ANDROID_ABI} STREQUAL "x86")
-    set(CMAKE_ASM_NASM_COMPILER_ARG1 "${CMAKE_ASM_NASM_COMPILER_ARG1} -DPIC")
-    target_sources(mozjpeg PRIVATE
-            mozjpeg/simd/i386/jsimd.c
-            mozjpeg/simd/i386/jsimdcpu.asm
-            mozjpeg/simd/i386/jfdctflt-3dn.asm
-            mozjpeg/simd/i386/jidctflt-3dn.asm
-            mozjpeg/simd/i386/jquant-3dn.asm
-            mozjpeg/simd/i386/jccolor-mmx.asm
-            mozjpeg/simd/i386/jcgray-mmx.asm
-            mozjpeg/simd/i386/jcsample-mmx.asm
-            mozjpeg/simd/i386/jdcolor-mmx.asm
-            mozjpeg/simd/i386/jdmerge-mmx.asm
-            mozjpeg/simd/i386/jdsample-mmx.asm
-            mozjpeg/simd/i386/jfdctfst-mmx.asm
-            mozjpeg/simd/i386/jfdctint-mmx.asm
-            mozjpeg/simd/i386/jidctfst-mmx.asm
-            mozjpeg/simd/i386/jidctint-mmx.asm
-            mozjpeg/simd/i386/jidctred-mmx.asm
-            mozjpeg/simd/i386/jquant-mmx.asm
-            mozjpeg/simd/i386/jfdctflt-sse.asm
-            mozjpeg/simd/i386/jidctflt-sse.asm
-            mozjpeg/simd/i386/jquant-sse.asm
-            mozjpeg/simd/i386/jccolor-sse2.asm
-            mozjpeg/simd/i386/jcgray-sse2.asm
-            mozjpeg/simd/i386/jchuff-sse2.asm
-            mozjpeg/simd/i386/jcphuff-sse2.asm
-            mozjpeg/simd/i386/jcsample-sse2.asm
-            mozjpeg/simd/i386/jdcolor-sse2.asm
-            mozjpeg/simd/i386/jdmerge-sse2.asm
-            mozjpeg/simd/i386/jdsample-sse2.asm
-            mozjpeg/simd/i386/jfdctfst-sse2.asm
-            mozjpeg/simd/i386/jfdctint-sse2.asm
-            mozjpeg/simd/i386/jidctflt-sse2.asm
-            mozjpeg/simd/i386/jidctfst-sse2.asm
-            mozjpeg/simd/i386/jidctint-sse2.asm
-            mozjpeg/simd/i386/jidctred-sse2.asm
-            mozjpeg/simd/i386/jquantf-sse2.asm
-            mozjpeg/simd/i386/jquanti-sse2.asm
-            mozjpeg/simd/i386/jccolor-avx2.asm
-            mozjpeg/simd/i386/jcgray-avx2.asm
-            mozjpeg/simd/i386/jcsample-avx2.asm
-            mozjpeg/simd/i386/jdcolor-avx2.asm
-            mozjpeg/simd/i386/jdmerge-avx2.asm
-            mozjpeg/simd/i386/jdsample-avx2.asm
-            mozjpeg/simd/i386/jfdctint-avx2.asm
-            mozjpeg/simd/i386/jidctint-avx2.asm
-            mozjpeg/simd/i386/jquanti-avx2.asm)
-    target_compile_definitions(mozjpeg PUBLIC
-            SIZEOF_SIZE_T=4)
-elseif (${ANDROID_ABI} STREQUAL "x86_64")
-    set(CMAKE_ASM_NASM_COMPILER_ARG1 "${CMAKE_ASM_NASM_COMPILER_ARG1} -DPIC")
-    set(CMAKE_ASM_NASM_FLAGS "${CMAKE_ASM_NASM_FLAGS} -DELF")
-    set(CMAKE_ASM_NASM_DEBUG_FORMAT "dwarf2")
-    set(CMAKE_ASM_NASM_FLAGS "${CMAKE_ASM_NASM_FLAGS} -D__x86_64__")
-    target_sources(mozjpeg PRIVATE
-            mozjpeg/simd/x86_64/jsimd.c
-            mozjpeg/simd/x86_64/jsimdcpu.asm
-            mozjpeg/simd/x86_64/jfdctflt-sse.asm
-            mozjpeg/simd/x86_64/jccolor-sse2.asm
-            mozjpeg/simd/x86_64/jcgray-sse2.asm
-            mozjpeg/simd/x86_64/jchuff-sse2.asm
-            mozjpeg/simd/x86_64/jcphuff-sse2.asm
-            mozjpeg/simd/x86_64/jcsample-sse2.asm
-            mozjpeg/simd/x86_64/jdcolor-sse2.asm
-            mozjpeg/simd/x86_64/jdmerge-sse2.asm
-            mozjpeg/simd/x86_64/jdsample-sse2.asm
-            mozjpeg/simd/x86_64/jfdctfst-sse2.asm
-            mozjpeg/simd/x86_64/jfdctint-sse2.asm
-            mozjpeg/simd/x86_64/jidctflt-sse2.asm
-            mozjpeg/simd/x86_64/jidctfst-sse2.asm
-            mozjpeg/simd/x86_64/jidctint-sse2.asm
-            mozjpeg/simd/x86_64/jidctred-sse2.asm
-            mozjpeg/simd/x86_64/jquantf-sse2.asm
-            mozjpeg/simd/x86_64/jquanti-sse2.asm
-            mozjpeg/simd/x86_64/jccolor-avx2.asm
-            mozjpeg/simd/x86_64/jcgray-avx2.asm
-            mozjpeg/simd/x86_64/jcsample-avx2.asm
-            mozjpeg/simd/x86_64/jdcolor-avx2.asm
-            mozjpeg/simd/x86_64/jdmerge-avx2.asm
-            mozjpeg/simd/x86_64/jdsample-avx2.asm
-            mozjpeg/simd/x86_64/jfdctint-avx2.asm
-            mozjpeg/simd/x86_64/jidctint-avx2.asm
-            mozjpeg/simd/x86_64/jquanti-avx2.asm)
-    target_compile_definitions(mozjpeg PUBLIC
-            SIZEOF_SIZE_T=8)
-endif ()
+#add_library(mozjpeg STATIC
+#        mozjpeg/cjpeg.c mozjpeg/cdjpeg.c mozjpeg/rdgif.c mozjpeg/rdppm.c mozjpeg/rdjpeg.c mozjpeg/rdswitch.c mozjpeg/rdbmp.c
+#        mozjpeg/rdtarga.c mozjpeg/wrbmp.c mozjpeg/wrtarga.c mozjpeg/djpeg.c mozjpeg/cdjpeg.c mozjpeg/rdcolmap.c mozjpeg/rdswitch.c
+#        mozjpeg/wrgif.c mozjpeg/wrppm.c mozjpeg/jpegtran.c mozjpeg/cdjpeg.c mozjpeg/rdswitch.c mozjpeg/transupp.c mozjpeg/turbojpeg.c
+#        mozjpeg/jdatadst-tj.c mozjpeg/jdatasrc-tj.c mozjpeg/jcapimin.c mozjpeg/jcapistd.c mozjpeg/jccoefct.c mozjpeg/jccolor.c
+#        mozjpeg/jcdctmgr.c mozjpeg/jchuff.c mozjpeg/jcext.c mozjpeg/jcicc.c mozjpeg/jcinit.c mozjpeg/jcmainct.c mozjpeg/jcmarker.c
+#        mozjpeg/jcmaster.c mozjpeg/jcomapi.c mozjpeg/jcparam.c mozjpeg/jcphuff.c mozjpeg/jcprepct.c mozjpeg/jcsample.c
+#        mozjpeg/jctrans.c mozjpeg/jdapimin.c mozjpeg/jdapistd.c mozjpeg/jdatadst.c mozjpeg/jdatasrc.c
+#        mozjpeg/jdcoefct.c mozjpeg/jdcolor.c mozjpeg/jddctmgr.c mozjpeg/jdhuff.c mozjpeg/jdicc.c mozjpeg/jdinput.c
+#        mozjpeg/jdmainct.c mozjpeg/jdmarker.c mozjpeg/jdmaster.c mozjpeg/jdmerge.c mozjpeg/jdphuff.c mozjpeg/jdpostct.c mozjpeg/jdsample.c
+#        mozjpeg/jdtrans.c mozjpeg/jerror.c mozjpeg/jfdctflt.c mozjpeg/jfdctfst.c mozjpeg/jfdctint.c mozjpeg/jidctflt.c mozjpeg/jidctfst.c
+#        mozjpeg/jidctint.c mozjpeg/jidctred.c mozjpeg/jquant1.c mozjpeg/jquant2.c mozjpeg/jutils.c mozjpeg/jmemmgr.c mozjpeg/jmemnobs.c)
+#target_compile_options(mozjpeg PUBLIC
+#        -Os)
+#set_target_properties(mozjpeg PROPERTIES
+#        ANDROID_ARM_MODE arm)
+#target_compile_definitions(mozjpeg PUBLIC
+#        BMP_SUPPORTED GIF_SUPPORTED PPM_SUPPORTED TARGA_SUPPORTED)
+#target_include_directories(mozjpeg PUBLIC
+#        mozjpeg
+#        mozjpeg/simd/nasm)
+#
+#if (${ANDROID_ABI} STREQUAL "armeabi-v7a")
+#    target_sources(mozjpeg PRIVATE
+#            mozjpeg/simd/arm/jsimd_neon.S
+#            mozjpeg/simd/arm/jsimd.c)
+#    target_compile_definitions(mozjpeg PUBLIC
+#            SIZEOF_SIZE_T=4)
+#elseif(${ANDROID_ABI} STREQUAL "arm64-v8a")
+#    target_sources(mozjpeg PRIVATE
+#            mozjpeg/simd/arm64/jsimd_neon.S
+#            mozjpeg/simd/arm64/jsimd.c)
+#    target_compile_definitions(mozjpeg PUBLIC
+#            SIZEOF_SIZE_T=8)
+#elseif(${ANDROID_ABI} STREQUAL "x86")
+#    set(CMAKE_ASM_NASM_COMPILER_ARG1 "${CMAKE_ASM_NASM_COMPILER_ARG1} -DPIC")
+#    target_sources(mozjpeg PRIVATE
+#            mozjpeg/simd/i386/jsimd.c
+#            mozjpeg/simd/i386/jsimdcpu.asm
+#            mozjpeg/simd/i386/jfdctflt-3dn.asm
+#            mozjpeg/simd/i386/jidctflt-3dn.asm
+#            mozjpeg/simd/i386/jquant-3dn.asm
+#            mozjpeg/simd/i386/jccolor-mmx.asm
+#            mozjpeg/simd/i386/jcgray-mmx.asm
+#            mozjpeg/simd/i386/jcsample-mmx.asm
+#            mozjpeg/simd/i386/jdcolor-mmx.asm
+#            mozjpeg/simd/i386/jdmerge-mmx.asm
+#            mozjpeg/simd/i386/jdsample-mmx.asm
+#            mozjpeg/simd/i386/jfdctfst-mmx.asm
+#            mozjpeg/simd/i386/jfdctint-mmx.asm
+#            mozjpeg/simd/i386/jidctfst-mmx.asm
+#            mozjpeg/simd/i386/jidctint-mmx.asm
+#            mozjpeg/simd/i386/jidctred-mmx.asm
+#            mozjpeg/simd/i386/jquant-mmx.asm
+#            mozjpeg/simd/i386/jfdctflt-sse.asm
+#            mozjpeg/simd/i386/jidctflt-sse.asm
+#            mozjpeg/simd/i386/jquant-sse.asm
+#            mozjpeg/simd/i386/jccolor-sse2.asm
+#            mozjpeg/simd/i386/jcgray-sse2.asm
+#            mozjpeg/simd/i386/jchuff-sse2.asm
+#            mozjpeg/simd/i386/jcphuff-sse2.asm
+#            mozjpeg/simd/i386/jcsample-sse2.asm
+#            mozjpeg/simd/i386/jdcolor-sse2.asm
+#            mozjpeg/simd/i386/jdmerge-sse2.asm
+#            mozjpeg/simd/i386/jdsample-sse2.asm
+#            mozjpeg/simd/i386/jfdctfst-sse2.asm
+#            mozjpeg/simd/i386/jfdctint-sse2.asm
+#            mozjpeg/simd/i386/jidctflt-sse2.asm
+#            mozjpeg/simd/i386/jidctfst-sse2.asm
+#            mozjpeg/simd/i386/jidctint-sse2.asm
+#            mozjpeg/simd/i386/jidctred-sse2.asm
+#            mozjpeg/simd/i386/jquantf-sse2.asm
+#            mozjpeg/simd/i386/jquanti-sse2.asm
+#            mozjpeg/simd/i386/jccolor-avx2.asm
+#            mozjpeg/simd/i386/jcgray-avx2.asm
+#            mozjpeg/simd/i386/jcsample-avx2.asm
+#            mozjpeg/simd/i386/jdcolor-avx2.asm
+#            mozjpeg/simd/i386/jdmerge-avx2.asm
+#            mozjpeg/simd/i386/jdsample-avx2.asm
+#            mozjpeg/simd/i386/jfdctint-avx2.asm
+#            mozjpeg/simd/i386/jidctint-avx2.asm
+#            mozjpeg/simd/i386/jquanti-avx2.asm)
+#    target_compile_definitions(mozjpeg PUBLIC
+#            SIZEOF_SIZE_T=4)
+#elseif(${ANDROID_ABI} STREQUAL "x86_64")
+#    set(CMAKE_ASM_NASM_COMPILER_ARG1 "${CMAKE_ASM_NASM_COMPILER_ARG1} -DPIC")
+#    set(CMAKE_ASM_NASM_FLAGS "${CMAKE_ASM_NASM_FLAGS} -DELF")
+#    set(CMAKE_ASM_NASM_DEBUG_FORMAT "dwarf2")
+#    set(CMAKE_ASM_NASM_FLAGS "${CMAKE_ASM_NASM_FLAGS} -D__x86_64__")
+#    target_sources(mozjpeg PRIVATE
+#            mozjpeg/simd/x86_64/jsimd.c
+#            mozjpeg/simd/x86_64/jsimdcpu.asm
+#            mozjpeg/simd/x86_64/jfdctflt-sse.asm
+#            mozjpeg/simd/x86_64/jccolor-sse2.asm
+#            mozjpeg/simd/x86_64/jcgray-sse2.asm
+#            mozjpeg/simd/x86_64/jchuff-sse2.asm
+#            mozjpeg/simd/x86_64/jcphuff-sse2.asm
+#            mozjpeg/simd/x86_64/jcsample-sse2.asm
+#            mozjpeg/simd/x86_64/jdcolor-sse2.asm
+#            mozjpeg/simd/x86_64/jdmerge-sse2.asm
+#            mozjpeg/simd/x86_64/jdsample-sse2.asm
+#            mozjpeg/simd/x86_64/jfdctfst-sse2.asm
+#            mozjpeg/simd/x86_64/jfdctint-sse2.asm
+#            mozjpeg/simd/x86_64/jidctflt-sse2.asm
+#            mozjpeg/simd/x86_64/jidctfst-sse2.asm
+#            mozjpeg/simd/x86_64/jidctint-sse2.asm
+#            mozjpeg/simd/x86_64/jidctred-sse2.asm
+#            mozjpeg/simd/x86_64/jquantf-sse2.asm
+#            mozjpeg/simd/x86_64/jquanti-sse2.asm
+#            mozjpeg/simd/x86_64/jccolor-avx2.asm
+#            mozjpeg/simd/x86_64/jcgray-avx2.asm
+#            mozjpeg/simd/x86_64/jcsample-avx2.asm
+#            mozjpeg/simd/x86_64/jdcolor-avx2.asm
+#            mozjpeg/simd/x86_64/jdmerge-avx2.asm
+#            mozjpeg/simd/x86_64/jdsample-avx2.asm
+#            mozjpeg/simd/x86_64/jfdctint-avx2.asm
+#            mozjpeg/simd/x86_64/jidctint-avx2.asm
+#            mozjpeg/simd/x86_64/jquanti-avx2.asm)
+#    target_compile_definitions(mozjpeg PUBLIC
+#            SIZEOF_SIZE_T=8)
+#endif()
 
 #tgnet
 add_library(tgnet STATIC
@@ -268,14 +270,15 @@ if (${ANDROID_ABI} STREQUAL "armeabi-v7a")
             USE_ARM_NEON)
     target_sources(rlottie PRIVATE
             rlottie/src/vector/pixman/pixman-arm-neon-asm.S)
-elseif (${ANDROID_ABI} STREQUAL "arm64-v8a")
+elseif(${ANDROID_ABI} STREQUAL "arm64-v8a")
     target_compile_options(rlottie PUBLIC
             -fno-integrated-as)
     target_compile_definitions(rlottie PUBLIC
             USE_ARM_NEON __ARM64_NEON__)
     target_sources(rlottie PRIVATE
             rlottie/src/vector/pixman/pixman-arma64-neon-asm.S)
-endif ()
+endif()
+
 
 #flac
 add_library(flac STATIC
@@ -313,141 +316,6 @@ target_compile_definitions(flac PUBLIC
         _REENTRANT PIC U_COMMON_IMPLEMENTATION HAVE_SYS_PARAM_H VERSION="1.3.1" FLAC__NO_MD5 FLAC__INTEGER_ONLY_LIBRARY FLAC__NO_ASM)
 target_include_directories(flac PUBLIC
         exoplayer/libFLAC/include)
-
-#webp
-add_library(webp STATIC
-        libwebp/src/dec/alpha_dec.c
-        libwebp/src/dec/buffer_dec.c
-        libwebp/src/dec/frame_dec.c
-        libwebp/src/dec/idec_dec.c
-        libwebp/src/dec/io_dec.c
-        libwebp/src/dec/quant_dec.c
-        libwebp/src/dec/tree_dec.c
-        libwebp/src/dec/vp8_dec.c
-        libwebp/src/dec/vp8l_dec.c
-        libwebp/src/dec/webp_dec.c
-        libwebp/src/demux/anim_decode.c
-        libwebp/src/demux/demux.c
-        libwebp/src/dsp/alpha_processing.c
-        libwebp/src/dsp/alpha_processing_mips_dsp_r2.c
-        libwebp/src/dsp/alpha_processing_neon.c
-        libwebp/src/dsp/alpha_processing_sse2.c
-        libwebp/src/dsp/alpha_processing_sse41.c
-        libwebp/src/dsp/cpu.c
-        libwebp/src/dsp/dec.c
-        libwebp/src/dsp/dec_clip_tables.c
-        libwebp/src/dsp/dec_mips32.c
-        libwebp/src/dsp/dec_mips_dsp_r2.c
-        libwebp/src/dsp/dec_msa.c
-        libwebp/src/dsp/dec_neon.c
-        libwebp/src/dsp/dec_sse2.c
-        libwebp/src/dsp/dec_sse41.c
-        libwebp/src/dsp/filters.c
-        libwebp/src/dsp/filters_mips_dsp_r2.c
-        libwebp/src/dsp/filters_msa.c
-        libwebp/src/dsp/filters_neon.c
-        libwebp/src/dsp/filters_sse2.c
-        libwebp/src/dsp/lossless.c
-        libwebp/src/dsp/lossless_mips_dsp_r2.c
-        libwebp/src/dsp/lossless_msa.c
-        libwebp/src/dsp/lossless_neon.c
-        libwebp/src/dsp/lossless_sse2.c
-        libwebp/src/dsp/rescaler.c
-        libwebp/src/dsp/rescaler_mips32.c
-        libwebp/src/dsp/rescaler_mips_dsp_r2.c
-        libwebp/src/dsp/rescaler_msa.c
-        libwebp/src/dsp/rescaler_neon.c
-        libwebp/src/dsp/rescaler_sse2.c
-        libwebp/src/dsp/upsampling.c
-        libwebp/src/dsp/upsampling_mips_dsp_r2.c
-        libwebp/src/dsp/upsampling_msa.c
-        libwebp/src/dsp/upsampling_neon.c
-        libwebp/src/dsp/upsampling_sse2.c
-        libwebp/src/dsp/upsampling_sse41.c
-        libwebp/src/dsp/yuv.c
-        libwebp/src/dsp/yuv_mips32.c
-        libwebp/src/dsp/yuv_mips_dsp_r2.c
-        libwebp/src/dsp/yuv_neon.c
-        libwebp/src/dsp/yuv_sse2.c
-        libwebp/src/dsp/yuv_sse41.c
-        libwebp/src/dsp/cost.c
-        libwebp/src/dsp/cost_mips32.c
-        libwebp/src/dsp/cost_mips_dsp_r2.c
-        libwebp/src/dsp/cost_neon.c
-        libwebp/src/dsp/cost_sse2.c
-        libwebp/src/dsp/enc.c
-        libwebp/src/dsp/enc_mips32.c
-        libwebp/src/dsp/enc_mips_dsp_r2.c
-        libwebp/src/dsp/enc_msa.c
-        libwebp/src/dsp/enc_neon.c
-        libwebp/src/dsp/enc_sse2.c
-        libwebp/src/dsp/enc_sse41.c
-        libwebp/src/dsp/lossless_enc.c
-        libwebp/src/dsp/lossless_enc_mips32.c
-        libwebp/src/dsp/lossless_enc_mips_dsp_r2.c
-        libwebp/src/dsp/lossless_enc_msa.c
-        libwebp/src/dsp/lossless_enc_neon.c
-        libwebp/src/dsp/lossless_enc_sse2.c
-        libwebp/src/dsp/lossless_enc_sse41.c
-        libwebp/src/dsp/ssim.c
-        libwebp/src/dsp/ssim_sse2.c
-        libwebp/src/enc/alpha_enc.c
-        libwebp/src/enc/analysis_enc.c
-        libwebp/src/enc/backward_references_cost_enc.c
-        libwebp/src/enc/backward_references_enc.c
-        libwebp/src/enc/config_enc.c
-        libwebp/src/enc/cost_enc.c
-        libwebp/src/enc/filter_enc.c
-        libwebp/src/enc/frame_enc.c
-        libwebp/src/enc/histogram_enc.c
-        libwebp/src/enc/iterator_enc.c
-        libwebp/src/enc/near_lossless_enc.c
-        libwebp/src/enc/picture_enc.c
-        libwebp/src/enc/picture_csp_enc.c
-        libwebp/src/enc/picture_psnr_enc.c
-        libwebp/src/enc/picture_rescale_enc.c
-        libwebp/src/enc/picture_tools_enc.c
-        libwebp/src/enc/predictor_enc.c
-        libwebp/src/enc/quant_enc.c
-        libwebp/src/enc/syntax_enc.c
-        libwebp/src/enc/token_enc.c
-        libwebp/src/enc/tree_enc.c
-        libwebp/src/enc/vp8l_enc.c
-        libwebp/src/enc/webp_enc.c
-        libwebp/src/mux/anim_encode.c
-        libwebp/src/mux/muxedit.c
-        libwebp/src/mux/muxinternal.c
-        libwebp/src/mux/muxread.c
-        libwebp/src/utils/bit_reader_utils.c
-        libwebp/src/utils/color_cache_utils.c
-        libwebp/src/utils/filters_utils.c
-        libwebp/src/utils/huffman_utils.c
-        libwebp/src/utils/quant_levels_dec_utils.c
-        libwebp/src/utils/random_utils.c
-        libwebp/src/utils/rescaler_utils.c
-        libwebp/src/utils/thread_utils.c
-        libwebp/src/utils/utils.c
-        libwebp/src/utils/bit_writer_utils.c
-        libwebp/src/utils/huffman_encode_utils.c
-        libwebp/src/utils/quant_levels_utils.c)
-target_compile_options(webp PUBLIC
-        -Wall -finline-functions -ffast-math -Os)
-set_target_properties(webp PROPERTIES
-        ANDROID_ARM_MODE arm)
-target_compile_definitions(webp PUBLIC
-        HAVE_MALLOC_H HAVE_PTHREAD WEBP_USE_THREAD)
-target_include_directories(webp PUBLIC
-        libwebp libwebp/src)
-
-#lz4
-add_library(lz4 STATIC
-        lz4/lz4.c
-        lz4/lz4frame.c
-        lz4/xxhash.c)
-target_compile_options(lz4 PUBLIC
-        -w -O3)
-set_target_properties(lz4 PROPERTIES
-        ANDROID_ARM_MODE arm)
 
 #sqlite
 add_library(sqlite STATIC
@@ -493,12 +361,13 @@ target_include_directories(breakpad PUBLIC
 #voip
 include(${CMAKE_HOME_DIRECTORY}/voip/CMakeLists.txt)
 
-set(NATIVE_LIB "tmessages.43")
+set(NATIVE_LIB "tmessages.49")
 
 #tmessages
 add_library(${NATIVE_LIB} SHARED
         jni.c
         audio.c
+        webm_encoder.c
         image.cpp
         video.c
         intro/IntroRenderer.c
@@ -514,7 +383,9 @@ add_library(${NATIVE_LIB} SHARED
         exoplayer/ffmpeg_jni.cc
         fast-edge.cpp
         genann.c
-        secureid_ocr.cpp)
+        secureid_ocr.cpp
+        tde2e/bridge.cpp
+)
 
 target_compile_options(${NATIVE_LIB} PUBLIC
         -ffast-math -Os -funroll-loops -ffast-math -fno-strict-aliasing -fno-math-errno)
@@ -529,15 +400,15 @@ if (${ANDROID_ABI} STREQUAL "armeabi-v7a")
     target_compile_definitions(${NATIVE_LIB} PUBLIC
             ANDROID_ARM_NEON=false)
     target_sources(${NATIVE_LIB} PRIVATE
-            third_party/libyuv/source/compare_neon.cc
-            third_party/libyuv/source/rotate_neon.cc
-            third_party/libyuv/source/row_neon.cc
-            third_party/libyuv/source/scale_neon.cc)
-else ()
+        third_party/libyuv/source/compare_neon.cc
+        third_party/libyuv/source/rotate_neon.cc
+        third_party/libyuv/source/row_neon.cc
+        third_party/libyuv/source/scale_neon.cc)
+else()
     set_target_properties(${NATIVE_LIB} PROPERTIES
             ANDROID_ARM_NEON FALSE
             ANDROID_ARM_MODE arm)
-endif ()
+endif()
 
 if (${ANDROID_ABI} STREQUAL "armeabi-v7a" OR ${ANDROID_ABI} STREQUAL "arm64-v8a")
     target_compile_definitions(${NATIVE_LIB} PUBLIC
@@ -554,10 +425,10 @@ if (${ANDROID_ABI} STREQUAL "armeabi-v7a" OR ${ANDROID_ABI} STREQUAL "arm64-v8a"
             opus/silk/fixed/arm/warped_autocorrelation_FIX_neon_intr.c
             )
 
-elseif (${ANDROID_ABI} STREQUAL "x86")
+elseif(${ANDROID_ABI} STREQUAL "x86")
     target_compile_definitions(${NATIVE_LIB} PUBLIC
             x86fix)
-endif ()
+endif()
 
 target_sources(${NATIVE_LIB} PRIVATE
 
@@ -757,8 +628,7 @@ target_include_directories(${NATIVE_LIB} PUBLIC
         opus/opusfile
         third_party/libyuv/include
         boringssl/include
-        ffmpeg/build/${ANDROID_ABI}/include
-        libvpx/build/${ANDROID_ABI}/include
+        ffmpeg/include
         emoji
         exoplayer/include
         exoplayer/libFLAC/include
@@ -766,17 +636,18 @@ target_include_directories(${NATIVE_LIB} PUBLIC
         rlottie/inc
         tgcalls/
         webrtc/
-        lz4)
+        tde2e/include
+)
 
+target_link_options(${NATIVE_LIB} PRIVATE "-Wl,-z,max-page-size=16384")
+target_link_options(${NATIVE_LIB} PRIVATE "-Wl,-z,common-page-size=16384")
 target_link_libraries(${NATIVE_LIB}
         -Wl,--whole-archive rnnoise openh264 voipandroid -Wl,--no-whole-archive
         tgvoip
         tgcalls
         tgcalls_tp
-        mozjpeg
+#        mozjpeg
         tgnet
-        lz4
-        webp
         flac
         rlottie
         sqlite
@@ -786,6 +657,9 @@ target_link_libraries(${NATIVE_LIB}
         avresample
         swresample
         libvpx
+        libdav1d
+        tde2e
+        tdutils
         avutil
         ssl
         crypto
@@ -799,6 +673,11 @@ target_link_libraries(${NATIVE_LIB}
         cpufeatures
         breakpad)
 
+#if (${ANDROID_ABI} STREQUAL "x86" OR ${ANDROID_ABI} STREQUAL "x86_64")
+#    target_link_libraries(${NATIVE_LIB}
+#            -Wl,--whole-archive vpxasm -Wl,--no-whole-archive
+#            c)
+#endif()
 
 include(AndroidNdkModules)
 android_ndk_import_module_cpufeatures()

@@ -43,6 +43,7 @@ import android.util.SparseArray;
 
 import androidx.core.graphics.ColorUtils;
 
+import org.telegram.messenger.wallpaper.WallpaperGiftPatternPosition;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.DrawingInBackgroundThreadDrawable;
 import org.xml.sax.Attributes;
@@ -56,7 +57,10 @@ import java.io.InputStream;
 import java.io.StringReader;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
+import java.util.regex.Pattern;
 
 import javax.xml.parsers.SAXParser;
 import javax.xml.parsers.SAXParserFactory;
@@ -109,25 +113,30 @@ public class SvgHelper {
         private Paint backgroundPaint;
         protected int width;
         protected int height;
-        private static int[] parentPosition = new int[2];
+        private static final int[] parentPosition = new int[2];
 
-        private Bitmap[] backgroundBitmap = new Bitmap[1 + DrawingInBackgroundThreadDrawable.THREAD_COUNT];
-        private Canvas[] backgroundCanvas = new Canvas[1 + DrawingInBackgroundThreadDrawable.THREAD_COUNT];
-        private LinearGradient[] placeholderGradient = new LinearGradient[1 + DrawingInBackgroundThreadDrawable.THREAD_COUNT];
-        private Matrix[] placeholderMatrix = new Matrix[1 + DrawingInBackgroundThreadDrawable.THREAD_COUNT];
+        private final Bitmap[] backgroundBitmap = new Bitmap[1 + DrawingInBackgroundThreadDrawable.THREAD_COUNT];
+        private final Canvas[] backgroundCanvas = new Canvas[1 + DrawingInBackgroundThreadDrawable.THREAD_COUNT];
+        private final LinearGradient[] placeholderGradient = new LinearGradient[1 + DrawingInBackgroundThreadDrawable.THREAD_COUNT];
+        private final Matrix[] placeholderMatrix = new Matrix[1 + DrawingInBackgroundThreadDrawable.THREAD_COUNT];
         private static float totalTranslation;
         private static float gradientWidth;
         private static long lastUpdateTime;
         private static Runnable shiftRunnable;
         private static WeakReference<Drawable> shiftDrawable;
         private ImageReceiver parentImageReceiver;
-        private int[] currentColor = new int[2];
-        private String currentColorKey;
+        private final int[] currentColor = new int[2];
+        private int currentColorKey;
         private Integer overrideColor;
         private Theme.ResourcesProvider currentResourcesProvider;
         private float colorAlpha;
         private float crossfadeAlpha = 1.0f;
         SparseArray<Paint> overridePaintByPosition = new SparseArray<>();
+
+        private static boolean lite = LiteMode.isEnabled(LiteMode.FLAG_CHAT_BACKGROUND);
+        public static void updateLiteValues() {
+            lite = LiteMode.isEnabled(LiteMode.FLAG_CHAT_BACKGROUND);
+        }
 
         private boolean aspectFill = true;
         private boolean aspectCenter = false;
@@ -161,12 +170,12 @@ public class SvgHelper {
         }
 
         public void drawInternal(Canvas canvas, boolean drawInBackground, int threadIndex, long time, float x, float y, float w, float h) {
-            if (currentColorKey != null) {
+            if (currentColorKey >= 0) {
                 setupGradient(currentColorKey, currentResourcesProvider, colorAlpha, drawInBackground);
             }
 
             float scale = getScale((int) w, (int) h);
-            if (placeholderGradient[threadIndex] != null && gradientWidth > 0 && LiteMode.isEnabled(LiteMode.FLAG_CHAT_BACKGROUND)) {
+            if (placeholderGradient[threadIndex] != null && gradientWidth > 0 && lite) {
                 if (drawInBackground) {
                     long dt = time - lastUpdateTime;
                     if (dt > 64) {
@@ -313,11 +322,11 @@ public class SvgHelper {
             parentImageReceiver = imageReceiver;
         }
 
-        public void setupGradient(String colorKey, float alpha, boolean drawInBackground) {
+        public void setupGradient(int colorKey, float alpha, boolean drawInBackground) {
             setupGradient(colorKey, null, alpha, drawInBackground);
         }
 
-        public void setupGradient(String colorKey, Theme.ResourcesProvider resourcesProvider, float alpha, boolean drawInBackground) {
+        public void setupGradient(int colorKey, Theme.ResourcesProvider resourcesProvider, float alpha, boolean drawInBackground) {
             int color = overrideColor == null ? Theme.getColor(colorKey, resourcesProvider) : overrideColor;
             int index = drawInBackground ? 1 : 0;
             currentResourcesProvider = resourcesProvider;
@@ -326,7 +335,7 @@ public class SvgHelper {
                 currentColorKey = colorKey;
                 currentColor[index] = color;
                 gradientWidth = AndroidUtilities.displaySize.x * 2;
-                if (!LiteMode.isEnabled(LiteMode.FLAG_CHAT_BACKGROUND)) {
+                if (!lite) {
                     int color2 = ColorUtils.setAlphaComponent(currentColor[index], 70);
                     if (drawInBackground) {
                         if (backgroundPaint == null) {
@@ -380,11 +389,11 @@ public class SvgHelper {
             }
         }
 
-        public void setColorKey(String colorKey) {
+        public void setColorKey(int colorKey) {
             currentColorKey = colorKey;
         }
 
-        public void setColorKey(String colorKey, Theme.ResourcesProvider resourcesProvider) {
+        public void setColorKey(int colorKey, Theme.ResourcesProvider resourcesProvider) {
             currentColorKey = colorKey;
             currentResourcesProvider = resourcesProvider;
         }
@@ -403,6 +412,26 @@ public class SvgHelper {
 
         public void copyCommandFromPosition(int position) {
             commands.add(commands.get(position));
+        }
+
+        public SvgDrawable clone() {
+            SvgDrawable drawable = new SvgDrawable();
+            for (int i = 0; i < commands.size(); i++) {
+                drawable.commands.add(commands.get(i));
+                Paint fromPaint = paints.get(commands.get(i));
+                if (fromPaint != null) {
+                    Paint toPaint = new Paint();
+                    toPaint.setColor(fromPaint.getColor());
+                    toPaint.setStrokeCap(fromPaint.getStrokeCap());
+                    toPaint.setStrokeJoin(fromPaint.getStrokeJoin());
+                    toPaint.setStrokeWidth(fromPaint.getStrokeWidth());
+                    toPaint.setStyle(fromPaint.getStyle());
+                    drawable.paints.put(commands.get(i), toPaint);
+                }
+            }
+            drawable.width = width;
+            drawable.height = height;
+            return drawable;
         }
     }
 
@@ -425,8 +454,8 @@ public class SvgHelper {
         }
     }
 
-    public static Bitmap getBitmap(File file, int width, int height, boolean white) {
-        try (FileInputStream stream = new FileInputStream(file)) {
+    public static Bitmap getBitmap(InputStream stream, int width, int height, boolean white) {
+        try {
             SAXParserFactory spf = SAXParserFactory.newInstance();
             SAXParser sp = spf.newSAXParser();
             XMLReader xr = sp.getXMLReader();
@@ -434,6 +463,42 @@ public class SvgHelper {
             xr.setContentHandler(handler);
             xr.parse(new InputSource(stream));
             return handler.getBitmap();
+        } catch (Exception e) {
+            FileLog.e(e);
+            return null;
+        }
+    }
+
+    public static Bitmap getBitmap(File file, int width, int height, boolean white) {
+        try (FileInputStream stream = new FileInputStream(file)) {
+            SAXParserFactory spf = SAXParserFactory.newInstance();
+            SAXParser sp = spf.newSAXParser();
+            XMLReader xr = sp.getXMLReader();
+            SVGHandler handler = new SVGHandler(width, height, white ? 0xffffffff : null, false, 1f);
+            if (!white) {
+                handler.alphaOnly = true;
+            }
+            xr.setContentHandler(handler);
+            xr.parse(new InputSource(stream));
+            return handler.getBitmap();
+        } catch (Exception e) {
+            FileLog.e(e);
+            return null;
+        }
+    }
+
+    public static SvgResult getSvgBitmap(File file, int width, int height, boolean white) {
+        try (FileInputStream stream = new FileInputStream(file)) {
+            SAXParserFactory spf = SAXParserFactory.newInstance();
+            SAXParser sp = spf.newSAXParser();
+            XMLReader xr = sp.getXMLReader();
+            SVGHandler handler = new SVGHandler(width, height, white ? 0xffffffff : null, false, 1f);
+            if (!white) {
+                handler.alphaOnly = true;
+            }
+            xr.setContentHandler(handler);
+            xr.parse(new InputSource(stream));
+            return handler;
         } catch (Exception e) {
             FileLog.e(e);
             return null;
@@ -608,7 +673,19 @@ public class SvgHelper {
         return new NumberParse(numbers, p);
     }
 
-    private static Matrix parseTransform(String s) {
+    public static Matrix parseTransform(String s) {
+        Matrix matrix = new Matrix();
+        List<String> commands = splitSvgTransforms(s);
+        for (String command : commands) {
+            Matrix m = parseTransformCommand(command);
+            if (m != null) {
+                matrix.preConcat(m);
+            }
+        }
+        return matrix;
+    }
+
+    private static Matrix parseTransformCommand(String s) {
         if (s.startsWith("matrix(")) {
             NumberParse np = parseNumbers(s.substring("matrix(".length()));
             if (np.numbers.size() == 6) {
@@ -663,17 +740,15 @@ public class SvgHelper {
         } else if (s.startsWith("rotate(")) {
             NumberParse np = parseNumbers(s.substring("rotate(".length()));
             if (np.numbers.size() > 0) {
+                final Matrix matrix = new Matrix();
                 float angle = np.numbers.get(0);
-                float cx = 0;
-                float cy = 0;
                 if (np.numbers.size() > 2) {
-                    cx = np.numbers.get(1);
-                    cy = np.numbers.get(2);
+                    float cx = np.numbers.get(1);
+                    float cy = np.numbers.get(2);
+                    matrix.postRotate(angle, cx, cy);
+                } else {
+                    matrix.postRotate(angle);
                 }
-                Matrix matrix = new Matrix();
-                matrix.postTranslate(cx, cy);
-                matrix.postRotate(angle);
-                matrix.postTranslate(-cx, -cy);
                 return matrix;
             }
         }
@@ -681,6 +756,10 @@ public class SvgHelper {
     }
 
     public static Path doPath(String s) {
+        if (ApplicationLoader.isAndroidTestEnvironment()) {
+            return new Path();
+        }
+
         int n = s.length();
         ParserHelper ph = new ParserHelper(s, 0);
         ph.skipWhitespace();
@@ -707,6 +786,7 @@ public class SvgHelper {
                 case '7':
                 case '8':
                 case '9':
+                case '.':
                     if (prevCmd == 'm' || prevCmd == 'M') {
                         cmd = (char) (((int) prevCmd) - 1);
                         break;
@@ -1074,7 +1154,7 @@ public class SvgHelper {
         }
     }
 
-    private static class SVGHandler extends DefaultHandler {
+    private static class SVGHandler extends DefaultHandler implements SvgResult{
 
         private Canvas canvas;
         private Bitmap bitmap;
@@ -1091,6 +1171,7 @@ public class SvgHelper {
         boolean pushed = false;
 
         private HashMap<String, StyleSet> globalStyles = new HashMap<>();
+        private boolean alphaOnly;
 
         private SVGHandler(int dw, int dh, Integer color, boolean asDrawable, float scale) {
             globalScale = scale;
@@ -1218,8 +1299,35 @@ public class SvgHelper {
             }
         }
 
+        private boolean insideGiftRect = false;
+        private int insideGiftRectDepth = 0;
+        private List<WallpaperGiftPatternPosition> insideGiftRectPositions;
+        
+        
         @Override
         public void startElement(String namespaceURI, String localName, String qName, Attributes atts) {
+            if ("g".equals(qName) && !insideGiftRect) {
+                final String id = atts.getValue("id");
+                if ("GiftPatterns".equals(id)) {
+                    insideGiftRect = true;
+                    insideGiftRectDepth = 1;
+                    return;
+                }
+            } else if (insideGiftRect) {
+                insideGiftRectDepth++;
+                if ("rect".equals(qName)) {
+                    WallpaperGiftPatternPosition position = WallpaperGiftPatternPosition.create(atts, scale);
+                    if (position != null) {
+                        if (insideGiftRectPositions == null) {
+                            insideGiftRectPositions = new ArrayList<>();
+                        }
+                        insideGiftRectPositions.add(position);
+                    }
+                }
+                return;
+            }
+
+
             if (boundsMode && !localName.equals("style")) {
                 return;
             }
@@ -1246,11 +1354,12 @@ public class SvgHelper {
                         height = desiredHeight;
                     } else if (desiredWidth != 0 && desiredHeight != 0) {
                         scale = Math.min(desiredWidth / (float) width, desiredHeight / (float) height);
+                        // scale = Math.max(desiredWidth / (float) width, desiredHeight / (float) height);
                         width *= scale;
                         height *= scale;
                     }
                     if (drawable == null) {
-                        bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+                        bitmap = Bitmap.createBitmap(width, height, alphaOnly ? Bitmap.Config.ALPHA_8 : Bitmap.Config.ARGB_8888);
                         bitmap.eraseColor(0);
                         canvas = new Canvas(bitmap);
                         if (scale != 0) {
@@ -1461,6 +1570,12 @@ public class SvgHelper {
 
         @Override
         public void endElement(String namespaceURI, String localName, String qName) {
+            if (insideGiftRect) {
+                insideGiftRectDepth--;
+                if (insideGiftRectDepth == 0) insideGiftRect = false;
+                return;
+            }
+            
             switch (localName) {
                 case "style":
                     if (styles != null) {
@@ -1495,9 +1610,19 @@ public class SvgHelper {
             return bitmap;
         }
 
+        public List<WallpaperGiftPatternPosition> getGiftPatternPositions() {
+            return insideGiftRectPositions;
+        }
+
         public SvgDrawable getDrawable() {
             return drawable;
         }
+    }
+
+    public interface SvgResult {
+        List<WallpaperGiftPatternPosition> getGiftPatternPositions();
+        Bitmap getBitmap();
+        SvgDrawable getDrawable();
     }
 
     private static final double[] pow10 = new double[128];
@@ -1890,5 +2015,24 @@ public class SvgHelper {
             FileLog.e(e);
         }
         return "";
+    }
+
+
+    // Split between commands: after ')' and before next command name (letter)
+    private static final Pattern SPLIT_BOUNDARY =
+        Pattern.compile("(?<=\\))\\s*(?=[A-Za-z])");
+
+    private static List<String> splitSvgTransforms(String input) {
+        if (input == null) return Collections.emptyList();
+        String trimmed = input.trim();
+        if (trimmed.isEmpty()) return Collections.emptyList();
+
+        String[] parts = SPLIT_BOUNDARY.split(trimmed);
+        List<String> out = new ArrayList<>(parts.length);
+        for (String p : parts) {
+            String s = p.trim();
+            if (!s.isEmpty()) out.add(s);
+        }
+        return out;
     }
 }

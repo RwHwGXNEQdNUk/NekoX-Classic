@@ -99,6 +99,10 @@ public class TextCheckbox2Cell extends FrameLayout {
         setClipChildren(false);
     }
 
+    public void setCheckboxGravityTop() {
+        checkbox.setLayoutParams(LayoutHelper.createFrame(20, 20, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, 22, 22, 22, 0));
+    }
+
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         if (isMultiline) {
@@ -127,7 +131,7 @@ public class TextCheckbox2Cell extends FrameLayout {
         setWillNotDraw(!divider);
     }
 
-    public void setColors(String key, String switchKey, String switchKeyChecked, String switchThumb, String switchThumbChecked) {
+    public void setColors(int key, int switchKey, int switchKeyChecked, int switchThumb, int switchThumbChecked) {
         textView.setTextColor(Theme.getColor(key));
 //        checkbox.setColors(switchKey, switchKeyChecked, switchThumb, switchThumbChecked);
         textView.setTag(key);

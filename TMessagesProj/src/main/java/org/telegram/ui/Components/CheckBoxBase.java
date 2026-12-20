@@ -1,10 +1,14 @@
 package org.telegram.ui.Components;
 
+import static org.telegram.messenger.AndroidUtilities.dp;
+import static org.telegram.messenger.AndroidUtilities.lerp;
+
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ObjectAnimator;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.DashPathEffect;
 import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -17,9 +21,11 @@ import android.text.TextPaint;
 import android.view.View;
 
 import androidx.annotation.Keep;
+import androidx.core.graphics.ColorUtils;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.GenericProvider;
+import org.telegram.messenger.LocaleController;
 import org.telegram.ui.ActionBar.Theme;
 
 public class CheckBoxBase {
@@ -31,8 +37,24 @@ public class CheckBoxBase {
     private static Paint paint;
     private static Paint eraser;
     private Paint checkPaint;
+    public float checkScale = 1.0f;
     private Paint backgroundPaint;
     private TextPaint textPaint;
+    private static Paint forbidPaint;
+
+    private float alpha = 1;
+    public void setAlpha(float alpha) {
+        this.alpha = alpha;
+        invalidate();
+    }
+
+    private boolean cutCheck;
+    public void setCuttingCheck(boolean cutCheck) {
+        if (this.cutCheck == cutCheck) return;
+        this.cutCheck = cutCheck;
+
+        checkPaint.setXfermode(cutCheck ? new PorterDuffXfermode(PorterDuff.Mode.CLEAR) : null);
+    }
 
     private Path path = new Path();
 
@@ -42,14 +64,19 @@ public class CheckBoxBase {
 
     private float backgroundAlpha = 1.0f;
 
+    private boolean forbidden;
     private float progress;
     private ObjectAnimator checkAnimator;
 
     private boolean isChecked;
 
-    private String checkColorKey = Theme.key_checkboxCheck;
-    private String backgroundColorKey = Theme.key_chat_serviceBackground;
-    private String background2ColorKey = Theme.key_chat_serviceBackground;
+    private int checkColorKey = Theme.key_checkboxCheck;
+    private int backgroundColorKey = Theme.key_chat_serviceBackground;
+    private int background2ColorKey = Theme.key_chat_serviceBackground;
+    private int strokeBackgroundKey = Theme.key_dialogBackground;
+    private int strokeBackgroundWidth = -1;
+
+    private int backgroundColor;
 
     private boolean useDefaultCheck;
 
@@ -86,11 +113,11 @@ public class CheckBoxBase {
         checkPaint.setStrokeCap(Paint.Cap.ROUND);
         checkPaint.setStyle(Paint.Style.STROKE);
         checkPaint.setStrokeJoin(Paint.Join.ROUND);
-        checkPaint.setStrokeWidth(AndroidUtilities.dp(1.9f));
+        checkPaint.setStrokeWidth(dp(1.9f));
 
         backgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         backgroundPaint.setStyle(Paint.Style.STROKE);
-        backgroundPaint.setStrokeWidth(AndroidUtilities.dp(1.2f));
+        backgroundPaint.setStrokeWidth(dp(1.2f));
     }
 
     public void setResourcesProvider(Theme.ResourcesProvider resourcesProvider) {
@@ -116,6 +143,10 @@ public class CheckBoxBase {
         drawUnchecked = value;
     }
 
+    public boolean getDrawUnchecked() {
+        return drawUnchecked;
+    }
+
     @Keep
     public void setProgress(float value) {
         if (progress == value) {
@@ -126,6 +157,14 @@ public class CheckBoxBase {
         if (progressDelegate != null) {
             progressDelegate.setProgress(value);
         }
+    }
+
+    public void setForbidden(boolean value) {
+        if (forbidden == value) {
+            return;
+        }
+        forbidden = value;
+        invalidate();
     }
 
     private void invalidate() {
@@ -156,20 +195,20 @@ public class CheckBoxBase {
     public void setBackgroundType(int type) {
         backgroundType = type;
         if (type == 12 || type == 13) {
-            backgroundPaint.setStrokeWidth(AndroidUtilities.dp(1));
+            backgroundPaint.setStrokeWidth(dp(1));
         } else if (type == 4 || type == 5) {
-            backgroundPaint.setStrokeWidth(AndroidUtilities.dp(1.9f));
+            backgroundPaint.setStrokeWidth(dp(1.9f));
             if (type == 5) {
-                checkPaint.setStrokeWidth(AndroidUtilities.dp(1.5f));
+                checkPaint.setStrokeWidth(dp(1.5f));
             }
         } else if (type == 3) {
-            backgroundPaint.setStrokeWidth(AndroidUtilities.dp(1.2f));
+            backgroundPaint.setStrokeWidth(dp(3f));
         } else if (type != 0) {
-            backgroundPaint.setStrokeWidth(AndroidUtilities.dp(1.5f));
+            backgroundPaint.setStrokeWidth(dp(1.5f));
         }
     }
 
-    private void cancelCheckAnimator() {
+    public void cancelCheckAnimator() {
         if (checkAnimator != null) {
             checkAnimator.cancel();
             checkAnimator = null;
@@ -195,10 +234,25 @@ public class CheckBoxBase {
         checkAnimator.start();
     }
 
-    public void setColor(String background, String background2, String check) {
+    public void setColor(int background, int background2, int check) {
         backgroundColorKey = background;
         background2ColorKey = background2;
         checkColorKey = check;
+        invalidate();
+    }
+
+    public void setStrokeBackgroundColor(int key) {
+        strokeBackgroundKey = key;
+        invalidate();
+    }
+
+    public void setStrokeBackgroundWidth(int width) {
+        strokeBackgroundWidth = width;
+        invalidate();
+    }
+
+    public void setBackgroundColor(int backgroundColor) {
+        this.backgroundColor = backgroundColor;
         invalidate();
     }
 
@@ -246,22 +300,27 @@ public class CheckBoxBase {
     }
 
     public void draw(Canvas canvas) {
-        float rad = AndroidUtilities.dp(size / 2);
+        float rad = dp(size / 2);
         float outerRad = rad;
         if (backgroundType == 12 || backgroundType == 13) {
-            rad = outerRad = AndroidUtilities.dp(10);
+            rad = outerRad = dp(10);
         } else {
             if (backgroundType != 0 && backgroundType != 11) {
-                outerRad -= AndroidUtilities.dp(0.2f);
+                outerRad -= dp(0.2f);
             }
         }
 
+        float progress = forbidden ? 1f : this.progress;
         float roundProgress = progress >= 0.5f ? 1.0f : progress / 0.5f;
 
         int cx = bounds.centerX();
         int cy = bounds.centerY();
 
-        if (backgroundColorKey != null) {
+        if (cutCheck) {
+            canvas.saveLayerAlpha(cx - rad, cy - rad, cx + rad, cy + rad, 255, Canvas.ALL_SAVE_FLAG);
+        }
+
+        if (backgroundColorKey >= 0) {
             if (drawUnchecked) {
                 if (backgroundType == 12 || backgroundType == 13) {
                     paint.setColor(getThemedColor(backgroundColorKey));
@@ -277,7 +336,7 @@ public class CheckBoxBase {
                     backgroundPaint.setColor(getThemedColor(checkColorKey));
                 }
             } else {
-                backgroundPaint.setColor(AndroidUtilities.getOffsetColor(0x00ffffff, getThemedColor(background2ColorKey != null ? background2ColorKey : checkColorKey), progress, backgroundAlpha));
+                backgroundPaint.setColor(AndroidUtilities.getOffsetColor(0x00ffffff, getThemedColor(background2ColorKey >= 0 ? background2ColorKey : checkColorKey), progress, backgroundAlpha));
             }
         } else {
             if (drawUnchecked) {
@@ -287,8 +346,10 @@ public class CheckBoxBase {
                 } else {
                     backgroundPaint.setColor(AndroidUtilities.getOffsetColor(0xffffffff, getThemedColor(checkColorKey), progress, backgroundAlpha));
                 }
+            } else if (backgroundColor != 0) {
+                backgroundPaint.setColor(0);
             } else {
-                backgroundPaint.setColor(AndroidUtilities.getOffsetColor(0x00ffffff, getThemedColor(background2ColorKey != null ? background2ColorKey : checkColorKey), progress, backgroundAlpha));
+                backgroundPaint.setColor(AndroidUtilities.getOffsetColor(0x00ffffff, getThemedColor(background2ColorKey >= 0 ? background2ColorKey : checkColorKey), progress, backgroundAlpha));
             }
         }
 
@@ -296,10 +357,10 @@ public class CheckBoxBase {
             if (backgroundType == 12 || backgroundType == 13) {
                 //draw nothing
             } else if (backgroundType == 8 || backgroundType == 10 || backgroundType == 14) {
-                canvas.drawCircle(cx, cy, rad - AndroidUtilities.dp(1.5f), backgroundPaint);
+                canvas.drawCircle(cx, cy, rad - dp(1.5f), backgroundPaint);
             } else if (backgroundType == 6 || backgroundType == 7) {
-                canvas.drawCircle(cx, cy, rad - AndroidUtilities.dp(1), paint);
-                canvas.drawCircle(cx, cy, rad - AndroidUtilities.dp(1.5f), backgroundPaint);
+                canvas.drawCircle(cx, cy, rad - dp(1), paint);
+                canvas.drawCircle(cx, cy, rad - dp(1.5f), backgroundPaint);
             } else {
                 canvas.drawCircle(cx, cy, rad, paint);
             }
@@ -319,7 +380,7 @@ public class CheckBoxBase {
                 } else {
                     backgroundPaint.setShader(null);
                 }
-                canvas.drawCircle(cx, cy, (rad - AndroidUtilities.dp(1)) * backgroundAlpha, backgroundPaint);
+                canvas.drawCircle(cx, cy, (rad - dp(1)) * backgroundAlpha, backgroundPaint);
                 backgroundPaint.setStyle(Paint.Style.STROKE);
             } else if (backgroundType == 0 || backgroundType == 11) {
                 canvas.drawCircle(cx, cy, rad, backgroundPaint);
@@ -336,10 +397,13 @@ public class CheckBoxBase {
                 } else {
                     startAngle = 90;
                     sweepAngle = (int) (270 * progress);
+                    if (LocaleController.isRTL) {
+                        sweepAngle = -sweepAngle;
+                    }
                 }
 
                 if (backgroundType == 6) {
-                    int color = getThemedColor(Theme.key_dialogBackground);
+                    int color = getThemedColor(strokeBackgroundKey);
                     int alpha = Color.alpha(color);
                     backgroundPaint.setColor(color);
                     backgroundPaint.setAlpha((int) (alpha * progress));
@@ -358,22 +422,32 @@ public class CheckBoxBase {
 
             if (backgroundType == 9) {
                 paint.setColor(getThemedColor(background2ColorKey));
-            } else if (backgroundType == 11 || backgroundType == 6 || backgroundType == 7 || backgroundType == 10 || !drawUnchecked && backgroundColorKey != null || backgroundType == 14) {
+            } else if (backgroundType == 11 || backgroundType == 6 || backgroundType == 7 || backgroundType == 10 || !drawUnchecked && backgroundColorKey >= 0 || backgroundType == 14) {
                 paint.setColor(getThemedColor(backgroundColorKey));
-            } else {
+            } else if (backgroundColor != 0) {
+                paint.setColor(backgroundColor);
+            } else  {
                 paint.setColor(getThemedColor(enabled ? Theme.key_checkbox : Theme.key_checkboxDisabled));
             }
-            if (!useDefaultCheck && checkColorKey != null) {
+            if (forbidden) {
+                paint.setColor(backgroundPaint.getColor());
+            } else if (alpha < 1) {
+                paint.setColor(ColorUtils.blendARGB(backgroundPaint.getColor(), paint.getColor(), alpha));
+            }
+            if (!useDefaultCheck && checkColorKey >= 0) {
                 checkPaint.setColor(getThemedColor(checkColorKey));
             } else {
                 checkPaint.setColor(getThemedColor(Theme.key_checkboxCheck));
             }
+            if (alpha < 1 && Theme.isCurrentThemeDark()) {
+                checkPaint.setColor(ColorUtils.blendARGB(paint.getColor(), checkPaint.getColor(), alpha));
+            }
 
             if (backgroundType != -1) {
-                float sizeHalf = AndroidUtilities.dp(size) / 2f;
+                float sizeHalf = dp(size) / 2f;
                 int restoreCount = canvas.save();
                 canvas.translate(cx - sizeHalf, cy - sizeHalf);
-                canvas.saveLayerAlpha(0, 0, AndroidUtilities.dp(size), AndroidUtilities.dp(size), 255, Canvas.ALL_SAVE_FLAG);
+                canvas.saveLayerAlpha(0, 0, dp(size), dp(size), 255, Canvas.ALL_SAVE_FLAG);
                 Paint circlePaint = circlePaintProvider.provide(null);
                 if (backgroundType == 12 || backgroundType == 13) {
                     int a = circlePaint.getAlpha();
@@ -383,17 +457,29 @@ public class CheckBoxBase {
                         circlePaint.setAlpha(a);
                     }
                 } else {
-                    rad -= AndroidUtilities.dp(0.5f);
+                    rad -= dp(0.5f);
                     canvas.drawCircle(sizeHalf, sizeHalf, rad, circlePaint);
                     canvas.drawCircle(sizeHalf, sizeHalf, rad * (1.0f - roundProgress), eraser);
                 }
                 canvas.restoreToCount(restoreCount);
             }
-            if (checkProgress != 0) {
+
+            if (forbidden) {
+                if (forbidPaint == null) {
+                    forbidPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                    forbidPaint.setStyle(Paint.Style.STROKE);
+                    forbidPaint.setStrokeCap(Paint.Cap.ROUND);
+                    forbidPaint.setStrokeJoin(Paint.Join.ROUND);
+                    forbidPaint.setPathEffect(new DashPathEffect(new float[] { dp(0.66f), dp(4) }, 0));
+                }
+                forbidPaint.setStrokeWidth(dp(1.66f));
+                forbidPaint.setColor(getThemedColor(Theme.key_switchTrack));
+                canvas.drawCircle(cx, cy, dp(9), forbidPaint);
+            } else if (checkProgress != 0) {
                 if (checkedText != null) {
                     if (textPaint == null) {
                         textPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
-                        textPaint.setTypeface(AndroidUtilities.getTypeface("fonts/rmedium.ttf"));
+                        textPaint.setTypeface(AndroidUtilities.bold());
                     }
                     final float textSize, y;
                     switch (checkedText.length()) {
@@ -411,11 +497,11 @@ public class CheckBoxBase {
                             textSize = 8f;
                             y = 15.75f;
                     }
-                    textPaint.setTextSize(AndroidUtilities.dp(textSize));
+                    textPaint.setTextSize(dp(textSize));
                     textPaint.setColor(getThemedColor(checkColorKey));
                     canvas.save();
                     canvas.scale(checkProgress, 1.0f, cx, cy);
-                    canvas.drawText(checkedText, cx - textPaint.measureText(checkedText) / 2f, AndroidUtilities.dp(y), textPaint);
+                    canvas.drawText(checkedText, cx - textPaint.measureText(checkedText) / 2f, dp(y), textPaint);
                     canvas.restore();
                 } else {
                     path.reset();
@@ -425,18 +511,30 @@ public class CheckBoxBase {
                     } else if (backgroundType == 5) {
                         scale = 0.8f;
                     }
-                    float checkSide = AndroidUtilities.dp(9 * scale) * checkProgress;
-                    float smallCheckSide = AndroidUtilities.dp(4 * scale) * checkProgress;
-                    int x = cx - AndroidUtilities.dp(1.5f);
-                    int y = cy + AndroidUtilities.dp(4);
+                    float checkSide = dp(9 * scale) * checkProgress;
+                    float smallCheckSide = dp(4 * scale) * checkProgress;
+                    int x = cx - dp(1.5f);
+                    int y = cy + dp(4);
                     float side = (float) Math.sqrt(smallCheckSide * smallCheckSide / 2.0f);
                     path.moveTo(x - side, y - side);
                     path.lineTo(x, y);
                     side = (float) Math.sqrt(checkSide * checkSide / 2.0f);
                     path.lineTo(x + side, y - side);
+                    boolean restore = false;
+                    if (cutCheck || checkScale != 1.0f) {
+                        canvas.save();
+                        canvas.scale(checkScale, checkScale, cx, cy);
+                        restore = true;
+                    }
                     canvas.drawPath(path, checkPaint);
+                    if (restore) {
+                        canvas.restore();
+                    }
                 }
             }
+        }
+        if (cutCheck) {
+            canvas.restore();
         }
     }
 
@@ -444,8 +542,7 @@ public class CheckBoxBase {
         this.circlePaintProvider = circlePaintProvider;
     }
 
-    private int getThemedColor(String key) {
-        Integer color = resourcesProvider != null ? resourcesProvider.getColor(key) : null;
-        return color != null ? color : Theme.getColor(key);
+    private int getThemedColor(int key) {
+        return Theme.getColor(key, resourcesProvider);
     }
 }

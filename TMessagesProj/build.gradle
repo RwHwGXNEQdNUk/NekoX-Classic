@@ -1,428 +1,271 @@
-import cn.hutool.core.util.RuntimeUtil
+import org.gradle.nativeplatform.platform.internal.DefaultNativePlatform
 
-apply plugin: "com.android.application"
-apply plugin: "kotlin-android"
+apply plugin: 'com.android.library'
+apply plugin: 'kotlin-android'
 
-def verName = "9.5.6-preview01"
-def verCode = 725
-
-if (System.getenv("DEBUG_BUILD") == "true") {
-    verName += "-" + RuntimeUtil.execForStr("git log --pretty=format:'%h' -n 1").trim().replace('\'','')
-}
-
-def officialVer = "9.5.6"
-def officialCode = 3237
-
-def serviceAccountCredentialsFile = rootProject.file("service_account_credentials.json")
-
-def beta = verName.contains("preview")
-
-if (serviceAccountCredentialsFile.isFile()) {
-    setupPlay(beta)
-    play.serviceAccountCredentials = serviceAccountCredentialsFile
-} else if (System.getenv().containsKey("ANDROID_PUBLISHER_CREDENTIALS")) {
-    setupPlay(beta)
-}
-
-void setupPlay(boolean beta) {
-    apply plugin: "com.github.triplet.play"
-    play {
-        track = beta ? "beta" : "production"
-        defaultToAppBundles = true
-    }
+repositories {
+    mavenCentral()
+    google()
 }
 
 configurations {
-    compile.exclude module: "support-v4"
+    compile.exclude module: 'support-v4'
 }
 
-def keystorePwd = null
-def alias = null
-def pwd = null
-def disableCMakeRelWithDebInfo = System.getenv("COMPILE_NATIVE") == null
-
-Properties properties
-def base64 = System.getenv("LOCAL_PROPERTIES")
-if (base64 != null && !base64.isBlank()) {
-    properties = new Properties()
-    properties.load(new ByteArrayInputStream(Base64.decoder.decode(base64)))
-} else if (project.rootProject.file("local.properties").exists()) {
-    properties = new Properties()
-    properties.load(project.rootProject.file("local.properties").newDataInputStream())
+configurations.all {
+    exclude group: 'com.google.firebase', module: 'firebase-core'
+    exclude group: 'androidx.recyclerview', module: 'recyclerview'
 }
 
-if (properties != null) {
-    keystorePwd = properties.getProperty("KEYSTORE_PASS")
-    alias = properties.getProperty("ALIAS_NAME")
-    pwd = properties.getProperty("ALIAS_PASS")
-}
+dependencies {
+    implementation 'androidx.core:core:1.16.0'
+    implementation 'androidx.palette:palette:1.0.0'
+    implementation 'androidx.exifinterface:exifinterface:1.3.6'
+    implementation 'androidx.dynamicanimation:dynamicanimation:1.0.0'
+    implementation "androidx.sharetarget:sharetarget:1.2.0"
+    implementation 'androidx.interpolator:interpolator:1.0.0'
+    implementation 'androidx.biometric:biometric:1.1.0'
 
-keystorePwd = keystorePwd ?: System.getenv("KEYSTORE_PASS")
-alias = alias ?: System.getenv("ALIAS_NAME")
-pwd = pwd ?: System.getenv("ALIAS_PASS")
+    implementation 'com.google.android.gms:play-services-cast-framework:21.4.0'
+    implementation "androidx.mediarouter:mediarouter:1.7.0"
+    implementation 'org.nanohttpd:nanohttpd:2.3.1'
 
-def targetTask = ""
-if (!gradle.startParameter.taskNames.isEmpty()) {
-    if (gradle.startParameter.taskNames.size == 1) {
-        targetTask = gradle.startParameter.taskNames[0].toLowerCase()
+    compileOnly 'org.checkerframework:checker-qual:2.5.2'
+    compileOnly 'org.checkerframework:checker-compat-qual:2.5.0'
+    implementation 'com.google.firebase:firebase-messaging:22.0.0'
+    implementation 'com.google.firebase:firebase-config:21.0.1'
+    implementation 'com.google.firebase:firebase-datatransport:18.1.0'
+    implementation 'com.google.firebase:firebase-appindexing:20.0.0'
+    implementation 'com.google.android.gms:play-services-maps:18.1.0'
+    implementation 'com.google.android.gms:play-services-auth:20.4.0'
+    implementation 'com.google.android.gms:play-services-vision:20.1.3'
+    implementation 'com.google.android.gms:play-services-wearable:18.0.0'
+    implementation 'com.google.android.gms:play-services-location:21.0.1'
+    implementation 'com.google.android.gms:play-services-wallet:19.1.0'
+    implementation 'com.googlecode.mp4parser:isoparser:1.0.6'
+    implementation 'com.stripe:stripe-android:2.0.2'
+    implementation 'com.google.mlkit:language-id:17.0.6'
+    implementation 'com.android.billingclient:billing:7.1.1'
+    implementation 'com.google.code.gson:gson:2.11.0'
+    implementation 'com.google.guava:guava:31.1-android'
+    implementation 'com.google.android.play:integrity:1.3.0'
+    implementation 'com.google.android.gms:play-services-safetynet:18.0.1'
+
+    implementation 'com.google.android.gms:play-services-mlkit-subject-segmentation:16.0.0-beta1'
+    implementation 'com.google.android.gms:play-services-mlkit-image-labeling:16.0.8'
+
+    implementation "androidx.credentials:credentials:1.6.0-alpha04"
+    implementation "androidx.credentials:credentials-play-services-auth:1.6.0-alpha04"
+
+//    implementation 'com.google.mlkit:translate:17.0.3'
+
+    constraints {
+        implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.0") {
+            because("kotlin-stdlib-jdk7 is now a part of kotlin-stdlib")
+        }
+        implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.0") {
+            because("kotlin-stdlib-jdk8 is now a part of kotlin-stdlib")
+        }
     }
+    implementation 'com.google.android.recaptcha:recaptcha:18.7.1'
+
+    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
 }
 
-def nativeTarget = System.getenv("NATIVE_TARGET")
-if (nativeTarget == null) nativeTarget = ""
-
+def isWindows = String.valueOf(DefaultNativePlatform.currentOperatingSystem.toFamilyName() == OperatingSystemFamily.WINDOWS)
 android {
-    compileSdkVersion 33
-    buildToolsVersion "33.0.0"
-    ndkVersion rootProject.ext.ndkVersion
+    compileSdkVersion 35
+    buildToolsVersion '35.0.0'
+    ndkVersion "21.4.7075529" // 26.3.11579264
 
-    defaultConfig.applicationId = "nekox.messenger"
-
-    splits {
-
-        abi {
-            if (targetTask.contains("fdroid")) {
-                enable false
-                universalApk true
-            } else {
-                if (nativeTarget.toLowerCase().equals("universal")) {
-                    enable false
-                    universalApk true
-                } else if (!nativeTarget.isBlank()) {
-                    enable true
-                    universalApk false
-                    reset()
-                    include nativeTarget
-                } else {
-                    enable true
-                    universalApk false
-                }
-            }
-        }
-
-    }
-
-    defaultConfig {
-        minSdkVersion 19
-        //noinspection ExpiredTargetSdkVersion,OldTargetApi
-        targetSdkVersion 32
-
-        versionName verName
-        versionCode verCode
-
-        def appId = "1391584"
-        def appHash = "355c91550b0d658cfb7ff89dcf91a08c"
-
-        //obtain your own keys at https://core.telegram.org/api/obtaining_api_id
-
-        if (properties != null) {
-            appId = properties.getProperty("TELEGRAM_APP_ID") ?: System.getenv("TELEGRAM_APP_ID") ?: appId
-            appHash = properties.getProperty("TELEGRAM_APP_HASH") ?: System.getenv("TELEGRAM_APP_HASH") ?: appHash
-        }
-
-
-        buildConfigField "String", "OFFICIAL_VERSION", "\"" + officialVer + "\""
-        buildConfigField "int", "OFFICIAL_VERSION_CODE", officialCode + ""
-        buildConfigField "int", "APP_ID", appId
-        buildConfigField "String", "APP_HASH", "\"" + appHash + "\""
-
-        externalNativeBuild {
-            cmake {
-                version "3.10.2"
-                arguments "-DANDROID_STL=c++_static", "-DANDROID_PLATFORM=android-16"
-            }
-        }
-
-    }
-
-    bundle {
-        language {
-            enableSplit = false
-        }
-    }
+    sourceSets.main.jniLibs.srcDirs = ['./jni/']
 
     externalNativeBuild {
         cmake {
-            path "jni/CMakeLists.txt"
+            path 'jni/CMakeLists.txt'
         }
     }
 
-
-    dexOptions {
-        jumboMode = true
+    lintOptions {
+        disable 'MissingTranslation'
+        disable 'ExtraTranslation'
+        disable 'BlockedPrivateApi'
     }
 
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_11
-        targetCompatibility JavaVersion.VERSION_11
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
 
         coreLibraryDesugaringEnabled true
     }
 
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_11.toString()
-    }
 
-    testOptions {
-        unitTests.includeAndroidResources = true
-    }
+    defaultConfig {
+        minSdkVersion 21
+        targetSdkVersion 35
 
-    signingConfigs {
-        release {
-            storeFile project.file("release.keystore")
-            storePassword keystorePwd
-            keyAlias alias
-            keyPassword pwd
+        vectorDrawables.generatedDensities = ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi']
+
+        multiDexEnabled true
+        manifestPlaceholders = [is_full_version: "true"]
+
+        externalNativeBuild {
+            cmake {
+                version '3.10.2'
+                arguments '-DANDROID_STL=c++_static', '-DANDROID_PLATFORM=android-21' //, '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
+            }
         }
     }
 
     buildTypes {
         debug {
-            isDefault true
-            debuggable true
             jniDebuggable true
+            minifyEnabled false
+            shrinkResources false
             multiDexEnabled true
-            zipAlignEnabled true;
-            signingConfig keystorePwd == null ? signingConfigs.debug : signingConfigs.release
-            ndk.debugSymbolLevel = "FULL"
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), '../TMessagesProj/proguard-rules.pro', '../TMessagesProj/proguard-rules-beta.pro'
+            ndk.debugSymbolLevel = 'FULL'
+            buildConfigField "String", "BUILD_VERSION_STRING", "\"" + APP_VERSION_NAME + "\""
+            buildConfigField "String", "APP_CENTER_HASH", "\"\""
+            buildConfigField "String", "BETA_URL", "\"" + getProps("BETA_PRIVATE_URL") + "\""
+            buildConfigField "boolean", "DEBUG_VERSION", "true"
+            buildConfigField "boolean", "DEBUG_PRIVATE_VERSION", "true"
+            buildConfigField "boolean", "BUILD_HOST_IS_WINDOWS", isWindows
+            buildConfigField "int", "VERSION_NUM", "0"
         }
 
-        releaseNoGcm {
-            debuggable false
+        HA_private {
             jniDebuggable false
             minifyEnabled true
-            shrinkResources true
             multiDexEnabled true
-            zipAlignEnabled true
-            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
-            matchingFallbacks = ["release", "debug"]
-            signingConfig keystorePwd == null ? signingConfigs.debug : signingConfigs.release
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), '../TMessagesProj/proguard-rules.pro', '../TMessagesProj/proguard-rules-beta.pro'
+            ndk.debugSymbolLevel = 'FULL'
+            buildConfigField "String", "BUILD_VERSION_STRING", "\"" + APP_VERSION_NAME + "\""
+            buildConfigField "String", "APP_CENTER_HASH", "\"" + getProps("APP_CENTER_HASH_PRIVATE") + "\""
+            buildConfigField "String", "BETA_URL", "\"" + getProps("BETA_PRIVATE_URL") + "\""
+            buildConfigField "boolean", "DEBUG_VERSION", "true"
+            buildConfigField "boolean", "DEBUG_PRIVATE_VERSION", "true"
+            buildConfigField "boolean", "BUILD_HOST_IS_WINDOWS", isWindows
+            buildConfigField "int", "VERSION_NUM", "1"
+        }
+
+        HA_public {
+            jniDebuggable false
+            minifyEnabled true
+            multiDexEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), '../TMessagesProj/proguard-rules.pro', '../TMessagesProj/proguard-rules-beta.pro'
+            ndk.debugSymbolLevel = 'FULL'
+            buildConfigField "String", "BUILD_VERSION_STRING", "\"" + APP_VERSION_NAME + "\""
+            buildConfigField "String", "APP_CENTER_HASH", "\"" + getProps("APP_CENTER_HASH_PUBLIC") + "\""
+            buildConfigField "String", "BETA_URL", "\"" + getProps("BETA_PUBLIC_URL") + "\""
+            buildConfigField "boolean", "DEBUG_VERSION", "true"
+            buildConfigField "boolean", "DEBUG_PRIVATE_VERSION", "false"
+            buildConfigField "boolean", "BUILD_HOST_IS_WINDOWS", isWindows
+            buildConfigField "int", "VERSION_NUM", "4"
+        }
+
+        HA_hardcore {
+            jniDebuggable false
+            minifyEnabled true
+            multiDexEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), '../TMessagesProj/proguard-rules.pro', '../TMessagesProj/proguard-rules-beta.pro'
+            ndk.debugSymbolLevel = 'FULL'
+            buildConfigField "String", "BUILD_VERSION_STRING", "\"" + APP_VERSION_NAME + "\""
+            buildConfigField "String", "APP_CENTER_HASH", "\"" + getProps("APP_CENTER_HASH_HARDCORE") + "\""
+            buildConfigField "String", "BETA_URL", "\"" + getProps("BETA_HARDCORE_URL") + "\""
+            buildConfigField "boolean", "DEBUG_VERSION", "true"
+            buildConfigField "boolean", "DEBUG_PRIVATE_VERSION", "true"
+            buildConfigField "boolean", "BUILD_HOST_IS_WINDOWS", isWindows
+            buildConfigField "int", "VERSION_NUM", "5"
+        }
+
+        standalone {
+            jniDebuggable false
+            minifyEnabled true
+            multiDexEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), '../TMessagesProj/proguard-rules.pro'
+            ndk.debugSymbolLevel = 'FULL'
+            buildConfigField "String", "BUILD_VERSION_STRING", "\"" + APP_VERSION_NAME + "\""
+            buildConfigField "String", "APP_CENTER_HASH", "\"\""
+            buildConfigField "String", "BETA_URL", "\"\""
+            buildConfigField "boolean", "DEBUG_VERSION", "false"
+            buildConfigField "boolean", "DEBUG_PRIVATE_VERSION", "false"
+            buildConfigField "boolean", "BUILD_HOST_IS_WINDOWS", isWindows
+            buildConfigField "int", "VERSION_NUM", "6"
         }
 
         release {
-            debuggable false
             jniDebuggable false
             minifyEnabled true
-            shrinkResources true
+            shrinkResources false
             multiDexEnabled true
-            zipAlignEnabled true
-            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
-            matchingFallbacks = ["release", "debug"]
-            signingConfig keystorePwd == null ? signingConfigs.debug : signingConfigs.release
-        }
-
-        foss {
-            debuggable false
-            jniDebuggable false
-            minifyEnabled true
-            shrinkResources true
-            multiDexEnabled true
-            zipAlignEnabled true
-            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
-            matchingFallbacks = ["release", "debug"]
-        }
-
-        fdroidRelease {
-            initWith foss
-            matchingFallbacks = ["release", "debug"]
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), '../TMessagesProj/proguard-rules.pro'
+            ndk.debugSymbolLevel = 'FULL'
+            buildConfigField "String", "BUILD_VERSION_STRING", "\"" + APP_VERSION_NAME + "\""
+            buildConfigField "String", "APP_CENTER_HASH", "\"\""
+            buildConfigField "String", "BETA_URL", "\"\""
+            buildConfigField "boolean", "DEBUG_VERSION", "false"
+            buildConfigField "boolean", "DEBUG_PRIVATE_VERSION", "false"
+            buildConfigField "boolean", "BUILD_HOST_IS_WINDOWS", isWindows
+            buildConfigField "int", "VERSION_NUM", "7"
         }
     }
 
-    sourceSets {
-
-        main {
-            jni.srcDirs = []
-            assets.srcDirs = ["src/main/assets", "src/emojis/twitter"]
-        }
-
-        debug {
-            java {
-                srcDirs "src/main/java", "src/gservcies/java"
-            }
-            jni.srcDirs = ["./jni/"]
-            manifest {
-                srcFile "src/gservcies/AndroidManifest.xml"
-            }
-        }
-
-        releaseNoGcm {
-            jni.srcDirs = []
-            jniLibs {
-                srcDir "src/main/libs"
-            }
-        }
-
-        release {
-            java {
-                srcDirs "src/main/java", "src/gservcies/java"
-            }
-            jni.srcDirs = []
-            jniLibs {
-                srcDir "src/main/libs"
-            }
-            manifest {
-                srcFile "src/gservcies/AndroidManifest.xml"
-            }
-        }
-
-        foss {
-            jni {
-                srcDirs = ["./jni/"]
-            }
-        }
-
-        fdroidRelease {
-            jni {
-                srcDirs = ["./jni/"]
-            }
-            jniLibs.srcDirs = []
-        }
-
-    }
-
-    flavorDimensions "version"
-
-    productFlavors {
-        mini {
-            isDefault true
-            manifestPlaceholders = [is_full_version: "false"]
-        }
-        full {
-            manifestPlaceholders = [is_full_version: "true"]
-        }
-        miniPlay {
-            versionNameSuffix "-play"
-            versionCode verCode - 2
-            manifestPlaceholders = [is_full_version: "false"]
-        }
-    }
-
-    sourceSets.all { set ->
-        if (set.name.startsWith("full")) {
-            set.dependencies {
-                implementation fileTree("libs")
-            }
-        }
-    }
-
-    tasks.all { task ->
-        if (((task.name.endsWith("Ndk") || task.name.startsWith("generateJsonModel") || task.name.startsWith("externalNativeBuild"))) && !(task.name.contains("Debug") || task.name.contains("Foss") || task.name.contains("Fdroid"))) {
-            task.enabled = false
-        }
-        if (task.name.contains("uploadCrashlyticsMappingFile")) {
-            enabled = false
-        }
-        if (disableCMakeRelWithDebInfo && task.name.contains("CMakeRelWithDebInfo") && !targetTask.contains("fdroid")) {
-            enabled = false
-        }
-    }
-
-    applicationVariants.all { variant ->
-        variant.outputs.all { output ->
-            outputFileName = outputFileName.replace("TMessagesProj", "NekoX-v" + versionName)
-        }
-    }
-
+    namespace 'org.telegram.messenger'
 }
 
-def fcmVersion = "23.0.7"
-def crashlyticsVersion = "18.2.12"
-def playCoreVersion = "1.10.3"
 
+def getProps(String propName) {
+    def propsFile = rootProject.file('local.properties')
+    if (propsFile.exists()) {
+        def props = new Properties()
+        props.load(new FileInputStream(propsFile))
+        return props[propName]
+    } else {
+        return "";
+    }
+}
+apply plugin: 'com.google.gms.google-services'
+
+task checkVisibility {
+    doFirst {
+        def isPrivateBuild = project.gradle.startParameter.taskNames.find {
+            it.contains("HA_private") || it.contains("HA_hardcore") || it.contains("Debug") || it.contains("Release")
+        }
+        def isPublicAllowed = !project.hasProperty("IS_PRIVATE") || !project.property("IS_PRIVATE").toBoolean()
+        if (!isPrivateBuild && !isPublicAllowed) {
+            throw new GradleException("Building public version of private code!")
+        }
+    }
+    doLast {
+        if (project.gradle.startParameter.taskNames.find { it.contains("HA_public") }) {
+            def privateBuild = file("${projectDir}_AppHockeyApp/afat/HA_private/Telegram-Beta.apk")
+            if (privateBuild.exists()) {
+                privateBuild.delete()
+            }
+        }
+    }
+}
+
+preBuild.dependsOn checkVisibility
+
+// NekoX custom dependencies (kept for feature preservation)
 dependencies {
-
-    implementation "androidx.browser:browser:1.5.0"
-    implementation "androidx.core:core-ktx:1.9.0"
-    implementation "androidx.palette:palette-ktx:1.0.0"
-    implementation "androidx.viewpager:viewpager:1.0.0"
-    implementation "androidx.exifinterface:exifinterface:1.3.6"
-    implementation "androidx.interpolator:interpolator:1.0.0"
-    implementation "androidx.dynamicanimation:dynamicanimation:1.0.0"
-    implementation "androidx.multidex:multidex:2.0.1"
-    implementation "androidx.sharetarget:sharetarget:1.2.0"
-
-    // just follow official
-    compileOnly 'org.checkerframework:checker-qual:2.5.2'
-    compileOnly 'org.checkerframework:checker-compat-qual:2.5.0'
-
-    // don"t change this :)
-    //noinspection GradleDependency
-    implementation "com.googlecode.mp4parser:isoparser:1.0.6"
-
-    implementation "com.google.code.gson:gson:2.8.9"
-    implementation "org.osmdroid:osmdroid-android:6.1.10"
-    implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.7.10"
-    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.6.1"
-
-    implementation "com.squareup.okhttp3:okhttp:5.0.0-alpha.10"
+    implementation 'androidx.browser:browser:1.5.0'
+    implementation 'androidx.core:core-ktx:1.16.0'
+    implementation 'androidx.palette:palette-ktx:1.0.0'
+    implementation 'androidx.viewpager:viewpager:1.0.0'
+    implementation 'androidx.multidex:multidex:2.0.1'
+    implementation 'org.osmdroid:osmdroid-android:6.1.10'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.6.1'
+    implementation 'com.squareup.okhttp3:okhttp:5.0.0-alpha.10'
     implementation 'com.neovisionaries:nv-websocket-client:2.14'
     implementation 'dnsjava:dnsjava:3.4.1'
-    implementation "org.dizitart:nitrite:3.4.3"
-
-    implementation "cn.hutool:hutool-core:5.7.13"
-    implementation "cn.hutool:hutool-crypto:5.7.13"
+    implementation 'org.dizitart:nitrite:3.4.3'
+    implementation 'cn.hutool:hutool-core:5.7.13'
+    implementation 'cn.hutool:hutool-crypto:5.7.13'
     implementation 'cn.hutool:hutool-http:5.7.5'
-    implementation "com.jakewharton:process-phoenix:2.1.2"
-    implementation 'com.google.guava:guava:31.1-android'
-
-    compileOnly 'org.yaml:snakeyaml:1.29'
-    fullImplementation 'org.yaml:snakeyaml:1.29'
-
-    implementation project(":openpgp-api")
-
-    compileOnly fileTree("libs")
-
-    compileOnly "com.google.firebase:firebase-messaging:$fcmVersion"
-    compileOnly "com.google.firebase:firebase-crashlytics:$crashlyticsVersion"
-    compileOnly "com.google.android.play:core:$playCoreVersion"
-
-    debugImplementation 'com.google.android.gms:play-services-maps:18.1.0'
-    debugImplementation 'com.google.android.gms:play-services-location:20.0.0'
-    releaseImplementation 'com.google.android.gms:play-services-maps:18.1.0'
-    releaseImplementation 'com.google.android.gms:play-services-location:20.0.0'
-
-    debugImplementation "com.google.firebase:firebase-messaging:$fcmVersion"
-    debugImplementation "com.google.firebase:firebase-crashlytics:$crashlyticsVersion"
-    debugImplementation "com.google.android.play:core:$playCoreVersion"
-    releaseImplementation "com.google.firebase:firebase-messaging:$fcmVersion"
-    releaseImplementation "com.google.firebase:firebase-crashlytics:$crashlyticsVersion"
-    releaseImplementation "com.google.android.play:core:$playCoreVersion"
-
-    testImplementation "junit:junit:4.13.2"
-    testImplementation "androidx.test:core:1.5.0"
-    testImplementation "org.robolectric:robolectric:4.5.1"
-
-    coreLibraryDesugaring "com.android.tools:desugar_jdk_libs:1.2.0"
-
-}
-
-apply plugin: "com.google.gms.google-services"
-apply plugin: "com.google.firebase.crashlytics"
-
-android {
-
-
-    packagingOptions {
-        jniLibs {
-            excludes += ['/fabric/**', '/META-INF/native-image/**']
-        }
-        resources {
-            excludes += ['/fabric/**', '/META-INF/*.version', '/META-INF/*.kotlin_module', '/META-INF/native-image/**', '/builddef.lst', '/*.txt', '/DebugProbesKt.bin', '/okhttp3/internal/publicsuffix/NOTICE']
-        }
-    }
-    namespace "org.telegram.messenger"
-    lint {
-        disable 'MissingTranslation', 'ExtraTranslation', 'BlockedPrivateApi'
-    }
-
-    tasks.all { task ->
-        if (task.name.startsWith("uploadCrashlyticsMappingFile")) {
-            task.enabled = false
-        } else if (task.name.contains("Crashlytics") && task.name.contains("NoGcm")) {
-            task.enabled = false
-        } else if (task.name.endsWith("GoogleServices") && task.name.contains("NoGcm")) {
-            task.enabled = false
-        }
-    }
-
+    implementation 'com.jakewharton:process-phoenix:2.1.2'
+    implementation 'org.yaml:snakeyaml:1.29'
+    implementation project(':openpgp-api')
 }

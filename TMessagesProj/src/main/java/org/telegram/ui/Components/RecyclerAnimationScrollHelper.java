@@ -10,6 +10,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import org.telegram.messenger.BuildVars;
+import org.telegram.messenger.FileLog;
 import org.telegram.messenger.MessagesController;
 import org.telegram.ui.Cells.ChatMessageCell;
 
@@ -34,6 +35,8 @@ public class RecyclerAnimationScrollHelper {
 
     public SparseArray<View> positionToOldView = new SparseArray<>();
     private HashMap<Long, View> oldStableIds = new HashMap<>();
+    public boolean forceUseStableId;
+    public boolean isDialogs;
 
     public RecyclerAnimationScrollHelper(RecyclerListView recyclerView, LinearLayoutManager layoutManager) {
         this.recyclerView = recyclerView;
@@ -49,8 +52,21 @@ public class RecyclerAnimationScrollHelper {
     }
 
     public void scrollToPosition(int position, int offset, final boolean bottom, boolean smooth) {
-        if (recyclerView.fastScrollAnimationRunning || (recyclerView.getItemAnimator() != null && recyclerView.getItemAnimator().isRunning())) {
+        scrollToPosition(position, offset, bottom, smooth, false);
+    }
+
+    public void scrollToPosition(int position, int offset, final boolean bottom, boolean smooth, boolean waitForAnimations) {
+        if (recyclerView.fastScrollAnimationRunning) {
             return;
+        }
+        if (recyclerView.getItemAnimator() != null) {
+            if (waitForAnimations) {
+                if (recyclerView.getItemAnimator().isRunning(() -> scrollToPosition(position, offset, bottom, smooth, false))) {
+                    return;
+                }
+            } else if (recyclerView.getItemAnimator().isRunning()) {
+                return;
+            }
         }
         if (!smooth || scrollDirection == SCROLL_DIRECTION_UNSET) {
             layoutManager.scrollToPositionWithOffset(position, offset, bottom);
@@ -78,8 +94,18 @@ public class RecyclerAnimationScrollHelper {
             oldViews.add(child);
             int childPosition = layoutManager.getPosition(child);
             positionToOldView.put(childPosition, child);
-            if (adapter != null && adapter.hasStableIds()) {
-                long itemId = ((RecyclerView.LayoutParams) child.getLayoutParams()).mViewHolder.getItemId();
+            if (adapter != null && (adapter.hasStableIds() || forceUseStableId)) {
+                long itemId;
+                if (forceUseStableId) {
+                    int adapterPosition = ((RecyclerView.LayoutParams) child.getLayoutParams()).mViewHolder.getAdapterPosition();
+                    if (adapterPosition < 0) {
+                        continue;
+                    }
+                    itemId = adapter.getItemId(adapterPosition);
+                } else {
+                    itemId = ((RecyclerView.LayoutParams) child.getLayoutParams()).mViewHolder.getItemId();
+                }
+
                 oldStableIds.put(itemId, child);
             }
             if (child instanceof ChatMessageCell) {
@@ -108,6 +134,7 @@ public class RecyclerAnimationScrollHelper {
         recyclerView.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
             @Override
             public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
+                recyclerView.removeOnLayoutChangeListener(this);
                 final ArrayList<View> incomingViews = new ArrayList<>();
 
                 recyclerView.stopScroll();
@@ -128,7 +155,7 @@ public class RecyclerAnimationScrollHelper {
                         ((ChatMessageCell) child).setAnimationRunning(true, false);
                     }
 
-                    if (adapter != null && adapter.hasStableIds()) {
+                    if (adapter != null && (adapter.hasStableIds() || forceUseStableId)) {
                         long stableId = adapter.getItemId(recyclerView.getChildAdapterPosition(child));
                         if (oldStableIds.containsKey(stableId)) {
                             View view = oldStableIds.get(stableId);
@@ -288,21 +315,36 @@ public class RecyclerAnimationScrollHelper {
                     }
                 });
 
-                recyclerView.removeOnLayoutChangeListener(this);
 
                 long duration;
-                if (hasSameViews) {
-                   duration = 600;
-                } else {
-                    duration = (long) (((scrollLength / (float) recyclerView.getMeasuredHeight()) + 1f) * 200L);
-                    if (duration < 300) {
-                        duration = 300;
+                if (isDialogs) {
+                    if (hasSameViews) {
+                        duration = 150;
+                        animator.setDuration(duration);
+                        animator.setInterpolator(CubicBezierInterpolator.EASE_OUT);
+                    } else {
+                        duration = (long) (((scrollLength / (float) recyclerView.getMeasuredHeight()) + 1f) * 200L);
+                        if (duration < 300) {
+                            duration = 300;
+                        }
+                        duration = Math.min(duration, 1300);
+                        animator.setDuration(duration);
+                        animator.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
                     }
-                    duration = Math.min(duration, 1300);
-                }
+                } else {
+                    if (hasSameViews) {
+                        duration = 600;
+                    } else {
+                        duration = (long) (((scrollLength / (float) recyclerView.getMeasuredHeight()) + 1f) * 200L);
+                        if (duration < 300) {
+                            duration = 300;
+                        }
+                        duration = Math.min(duration, 1300);
+                    }
 
-                animator.setDuration(duration);
-                animator.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
+                    animator.setDuration(duration);
+                    animator.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
+                }
                 animator.start();
             }
         });

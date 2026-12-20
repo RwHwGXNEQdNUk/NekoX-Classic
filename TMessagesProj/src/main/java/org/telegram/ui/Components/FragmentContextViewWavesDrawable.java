@@ -244,7 +244,7 @@ public class FragmentContextViewWavesDrawable {
                 setState(FragmentContextViewWavesDrawable.MUTE_BUTTON_STATE_CONNECTING, animated);
             } else {
                 if (voIPService.groupCall != null) {
-                    TLRPC.TL_groupCallParticipant participant = voIPService.groupCall.participants.get(voIPService.getSelfId());
+                    TLRPC.GroupCallParticipant participant = voIPService.groupCall.participants.get(voIPService.getSelfId());
                     if (participant != null && !participant.can_self_unmute && participant.muted && !ChatObject.canManageCalls(voIPService.getChat()) || voIPService.groupCall.call.rtmp_stream) {
                         voIPService.setMicMute(true, false, false);
                         setState(FragmentContextViewWavesDrawable.MUTE_BUTTON_STATE_MUTED_BY_ADMIN, animated);
@@ -293,13 +293,13 @@ public class FragmentContextViewWavesDrawable {
             createGradients();
         }
 
-        String greenKey1 = Theme.key_voipgroup_topPanelGreen1;
-        String greenKey2 = Theme.key_voipgroup_topPanelGreen2;
-        String blueKey1 = Theme.key_voipgroup_topPanelBlue1;
-        String blueKey2 = Theme.key_voipgroup_topPanelBlue2;
-        String mutedByAdmin = Theme.key_voipgroup_mutedByAdminGradient;
-        String mutedByAdmin2 = Theme.key_voipgroup_mutedByAdminGradient2;
-        String mutedByAdmin3 = Theme.key_voipgroup_mutedByAdminGradient3;
+        int greenKey1 = Theme.key_voipgroup_topPanelGreen1;
+        int greenKey2 = Theme.key_voipgroup_topPanelGreen2;
+        int blueKey1 = Theme.key_voipgroup_topPanelBlue1;
+        int blueKey2 = Theme.key_voipgroup_topPanelBlue2;
+        int mutedByAdmin = Theme.key_voipgroup_mutedByAdminGradient;
+        int mutedByAdmin2 = Theme.key_voipgroup_mutedByAdminGradient2;
+        int mutedByAdmin3 = Theme.key_voipgroup_mutedByAdminGradient3;
 
         private void createGradients() {
             if (currentState == MUTE_BUTTON_STATE_UNMUTE) {
