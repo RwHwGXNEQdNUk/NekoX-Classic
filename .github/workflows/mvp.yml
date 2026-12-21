@@ -66,6 +66,9 @@ jobs:
           mkdir -p ../TMessagesProj/libs
           cp libv2ray.aar ../TMessagesProj/libs/
 
+      - name: Compile gate
+        run: ./gradlew :TMessagesProj_App:compileAfatReleaseJavaWithJavac --no-daemon --stacktrace
+
       - name: Build afat release
         run: ./gradlew :TMessagesProj_App:assembleAfatRelease --no-daemon --stacktrace
 
