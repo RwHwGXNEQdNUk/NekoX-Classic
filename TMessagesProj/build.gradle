@@ -1,5 +1,8 @@
 import org.gradle.nativeplatform.platform.internal.DefaultNativePlatform
 
+def telegramAppId = System.getenv('TELEGRAM_APP_ID') ?: '4'
+def telegramAppHash = System.getenv('TELEGRAM_APP_HASH') ?: '014b35b6184100b085b0d0572f9b5103'
+
 apply plugin: 'com.android.library'
 apply plugin: 'kotlin-android'
 
@@ -114,6 +117,8 @@ android {
         vectorDrawables.generatedDensities = ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi']
 
         multiDexEnabled true
+        buildConfigField "int", "APP_API_ID", "${telegramAppId}"
+        buildConfigField "String", "APP_API_HASH", "\"${telegramAppHash}\""
 
         externalNativeBuild {
             cmake {

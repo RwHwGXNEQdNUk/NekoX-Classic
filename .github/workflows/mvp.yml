@@ -10,6 +10,9 @@ permissions:
 
 jobs:
   build:
+    env:
+      TELEGRAM_APP_ID: ${{ secrets.TELEGRAM_APP_ID }}
+      TELEGRAM_APP_HASH: ${{ secrets.TELEGRAM_APP_HASH }}
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
