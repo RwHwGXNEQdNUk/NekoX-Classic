@@ -183,6 +183,7 @@ import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.function.Consumer;
 import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Collections;
@@ -3462,7 +3463,7 @@ public class AndroidUtilities {
     }
 
     public static String formatFileSize(long size, boolean removeZero, boolean makeShort) {
-        return LocaleController.formatFileSize(size, removeZero, makeShort);
+        return formatFileSize(size, removeZero);
     }
 
     public static String formatFileSize(long size, boolean removeZero) {
@@ -6114,6 +6115,22 @@ public class AndroidUtilities {
     public static void setLightNavigationBar(Activity activity, boolean enable) {
         if (activity != null) {
             setLightNavigationBar(activity.getWindow(), enable);
+        }
+    }
+
+    public static void forEachViews(View view, Consumer<View> consumer) {
+        consumer.accept(view);
+        if (view instanceof ViewGroup) {
+            ViewGroup viewGroup = (ViewGroup) view;
+            for (int i = 0; i < viewGroup.getChildCount(); i++) {
+                forEachViews(viewGroup.getChildAt(i), consumer);
+            }
+        }
+    }
+
+    public static void forEachViews(RecyclerView recyclerView, Consumer<View> consumer) {
+        for (int i = 0; i < recyclerView.getChildCount(); i++) {
+            forEachViews(recyclerView.getChildAt(i), consumer);
         }
     }
 

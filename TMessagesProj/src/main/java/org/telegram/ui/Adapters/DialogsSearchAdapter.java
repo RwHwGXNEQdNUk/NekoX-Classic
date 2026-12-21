@@ -29,8 +29,6 @@ import androidx.recyclerview.widget.DefaultItemAnimator;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
 import org.telegram.PhoneFormat.PhoneFormat;
 import org.telegram.SQLite.SQLiteCursor;
 import org.telegram.SQLite.SQLitePreparedStatement;
@@ -45,8 +43,6 @@ import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.MessagesStorage;
 import org.telegram.messenger.R;
-import org.telegram.messenger.R;
-import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.UserObject;
 import org.telegram.messenger.Utilities;
@@ -223,10 +219,6 @@ public class DialogsSearchAdapter extends RecyclerListView.SelectionAdapter {
         private boolean forceDarkTheme;
         private boolean showPremiumBlock;
         private Theme.ResourcesProvider resourcesProvider;
-
-        public CategoryAdapterRecycler(Context context, int account, boolean drawChecked) {
-            this(context, account, drawChecked, false, null);
-        }
 
         public CategoryAdapterRecycler(Context context, int account, boolean drawChecked, boolean showPremiumBlock, Theme.ResourcesProvider resourcesProvider) {
             this.drawChecked = drawChecked;
@@ -1824,13 +1816,7 @@ public class DialogsSearchAdapter extends RecyclerListView.SelectionAdapter {
                 if (position >= 0 && position < searchResult.size() && user == null) {
                     name = searchResultNames.get(position);
                     String username1 = UserObject.getPublicUsername(user);
-                    if (name != null && name.toString().startsWith("ID: ")) {
-                        username = name;
-                        name = null;
-                        if (username instanceof SpannableStringBuilder) {
-                            username = new SpannableStringBuilder(username);
-                        }
-                    } else if (name != null && user != null && username1 != null) {
+                    if (name != null && user != null && username1 != null) {
                         if (name.toString().startsWith("@" + username1)) {
                             username = name;
                             name = null;

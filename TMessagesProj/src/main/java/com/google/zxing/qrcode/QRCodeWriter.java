@@ -481,4 +481,8 @@ public final class QRCodeWriter {
     public int getImageSize() {
         return imageSize;
     }
+
+    private static String readRes(String key, int defaultRes) {
+        return key;
+    }
 }

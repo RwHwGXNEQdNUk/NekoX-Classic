@@ -10230,4 +10230,7 @@
     <string name="PhotoCaption">Photo Caption</string>
     <string name="VideoCaption">Video Caption</string>
     <string name="GifCaption">GIF Caption</string>
+    <string name="AccDescrTakeMorePics">More photos</string>
+    <string name="MessageLifetimeVideo">Video message</string>
+    <string name="MessageLifetimePhoto">Photo message</string>
 </resources>

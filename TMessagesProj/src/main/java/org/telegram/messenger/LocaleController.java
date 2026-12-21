@@ -68,7 +68,7 @@ public class LocaleController {
     public static int nameDisplayOrder = 1;
     public static boolean is24HourFormat = false;
 
-    private volatile FastDateFormat formatterDay;
+    public volatile FastDateFormat formatterDay;
     public FastDateFormat getFormatterDay() {
         if (formatterDay == null) {
             synchronized (this) {
@@ -143,7 +143,7 @@ public class LocaleController {
         return formatterDayMonth;
     }
 
-    private volatile FastDateFormat formatterYear;
+    public volatile FastDateFormat formatterYear;
     public FastDateFormat getFormatterYear() {
         if (formatterYear == null) {
             synchronized (this) {

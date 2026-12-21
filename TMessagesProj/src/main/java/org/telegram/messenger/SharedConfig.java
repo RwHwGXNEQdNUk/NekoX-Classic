@@ -88,6 +88,9 @@ import java.util.List;
 import java.util.Locale;
 
 public class SharedConfig {
+    public static boolean debugVideoQualities;
+    public static boolean videoIgnoreAltDocuments;
+    public static boolean useNewBlur = true;
     /**
      * V2: Ping and check time serialized
      */
