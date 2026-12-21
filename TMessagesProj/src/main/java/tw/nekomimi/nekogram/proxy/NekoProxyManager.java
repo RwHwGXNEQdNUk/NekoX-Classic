@@ -51,6 +51,19 @@ public class NekoProxyManager {
         prefs().edit().putString(KEY_LINK, link == null ? "" : link.trim()).apply();
     }
 
+    private static void clearMainProxyPrefs() {
+        MessagesController.getGlobalMainSettings().edit()
+                .putBoolean("proxy_enabled", false)
+                .putString("proxy_ip", "")
+                .putInt("proxy_port", 1080)
+                .putString("proxy_user", "")
+                .putString("proxy_pass", "")
+                .putString("proxy_secret", "")
+                .putBoolean("proxy_enabled_calls", false)
+                .apply();
+        ConnectionsManager.setProxySettings(false, "", 0, "", "", "");
+    }
+
     public static synchronized boolean start() {
         if (loader != null && localPort > 0) {
             return true;
@@ -79,6 +92,7 @@ public class NekoProxyManager {
                 if (port <= 0) {
                     lastError = "V2Ray failed to start";
                     setEnabled(false);
+                    clearMainProxyPrefs();
                     return false;
                 }
             }
@@ -103,6 +117,7 @@ public class NekoProxyManager {
             lastError = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
             FileLog.e(e);
             setEnabled(false);
+            clearMainProxyPrefs();
             return false;
         }
     }
@@ -133,6 +148,11 @@ public class NekoProxyManager {
 
     public static void autoStart() {
         if (!isEnabled()) {
+            return;
+        }
+        SharedPreferences main = MessagesController.getGlobalMainSettings();
+        if (!main.getBoolean("proxy_enabled", false) || !"127.0.0.1".equals(main.getString("proxy_ip", ""))) {
+            setEnabled(false);
             return;
         }
         AndroidUtilities.runOnUIThread(() -> {
