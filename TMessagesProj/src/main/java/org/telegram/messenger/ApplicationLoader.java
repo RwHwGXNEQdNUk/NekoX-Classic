@@ -45,6 +45,7 @@ import org.telegram.ui.Components.ForegroundDetector;
 import org.telegram.ui.IUpdateButton;
 import org.telegram.ui.IUpdateLayout;
 import org.telegram.ui.LauncherIconController;
+import tw.nekomimi.nekogram.proxy.NekoProxyManager;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -346,6 +347,7 @@ public class ApplicationLoader extends Application {
 
         LauncherIconController.tryFixLauncherIconIfNeeded();
         ProxyRotationController.init();
+        NekoProxyManager.autoStart();
     }
 
     public static void startPushService() {

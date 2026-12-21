@@ -47,6 +47,7 @@ import org.telegram.messenger.SharedConfig;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.ActionBarMenu;
+import tw.nekomimi.nekogram.proxy.NekoProxyActivity;
 import org.telegram.ui.ActionBar.ActionBarMenuItem;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BackDrawable;
@@ -367,9 +368,12 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
             public void onItemClick(int id) {
                 if (id == -1) {
                     finishFragment();
+                } else if (id == 1001) {
+                    presentFragment(new NekoProxyActivity());
                 }
             }
         });
+        actionBar.createMenu().addItemWithWidth(1001, R.drawable.msg_settings, AndroidUtilities.dp(54), "NekoX Proxy");
 
         listAdapter = new ListAdapter(context);
 
