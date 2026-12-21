@@ -46,6 +46,7 @@ import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.Utilities;
 import org.telegram.ui.Components.VideoPlayer;
 import org.telegram.ui.LoginActivity;
+import tw.nekomimi.nekogram.NekoConfig;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -1009,11 +1010,18 @@ public class ConnectionsManager extends BaseController {
         });
     }
 
+    private static byte ipStrategy = -1;
+    public static boolean hasIpv4;
+    public static boolean hasStrangeIpv4;
+    public static boolean hasIpv6;
+
     @SuppressLint("NewApi")
-    protected byte getIpStrategy() {
+    public static byte getIpStrategy() {
         if (Build.VERSION.SDK_INT < 19) {
             return USE_IPV4_ONLY;
         }
+        if (ipStrategy != -1) return ipStrategy;
+
         if (BuildVars.LOGS_ENABLED) {
             try {
                 NetworkInterface networkInterface;
@@ -1023,21 +1031,12 @@ public class ConnectionsManager extends BaseController {
                     if (!networkInterface.isUp() || networkInterface.isLoopback() || networkInterface.getInterfaceAddresses().isEmpty()) {
                         continue;
                     }
-                    if (BuildVars.LOGS_ENABLED) {
-                        FileLog.d("valid interface: " + networkInterface);
-                    }
                     List<InterfaceAddress> interfaceAddresses = networkInterface.getInterfaceAddresses();
                     for (int a = 0; a < interfaceAddresses.size(); a++) {
                         InterfaceAddress address = interfaceAddresses.get(a);
                         InetAddress inetAddress = address.getAddress();
-                        if (BuildVars.LOGS_ENABLED) {
-                            FileLog.d("address: " + inetAddress.getHostAddress());
-                        }
                         if (inetAddress.isLinkLocalAddress() || inetAddress.isLoopbackAddress() || inetAddress.isMulticastAddress()) {
                             continue;
-                        }
-                        if (BuildVars.LOGS_ENABLED) {
-                            FileLog.d("address is good");
                         }
                     }
                 }
@@ -1048,9 +1047,6 @@ public class ConnectionsManager extends BaseController {
         try {
             NetworkInterface networkInterface;
             Enumeration<NetworkInterface> networkInterfaces = NetworkInterface.getNetworkInterfaces();
-            boolean hasIpv4 = false;
-            boolean hasIpv6 = false;
-            boolean hasStrangeIpv4 = false;
             while (networkInterfaces.hasMoreElements()) {
                 networkInterface = networkInterfaces.nextElement();
                 if (!networkInterface.isUp() || networkInterface.isLoopback()) {
@@ -1076,21 +1072,23 @@ public class ConnectionsManager extends BaseController {
                 }
             }
             if (hasIpv6) {
-                if (forceTryIpV6) {
-                    return USE_IPV6_ONLY;
-                }
                 if (hasStrangeIpv4) {
-                    return USE_IPV4_IPV6_RANDOM;
+                    ipStrategy = USE_IPV4_IPV6_RANDOM;
                 }
                 if (!hasIpv4) {
-                    return USE_IPV6_ONLY;
+                    ipStrategy = USE_IPV6_ONLY;
                 }
+                if (NekoConfig.useIPv6.Bool()) {
+                    ipStrategy = USE_IPV4_IPV6_RANDOM;
+                }
+                return ipStrategy;
             }
         } catch (Throwable e) {
             FileLog.e(e);
         }
 
-        return USE_IPV4_ONLY;
+        ipStrategy = USE_IPV4_ONLY;
+        return ipStrategy;
     }
 
     private static class ResolveHostByNameTask extends AsyncTask<Void, Void, ResolvedDomain> {

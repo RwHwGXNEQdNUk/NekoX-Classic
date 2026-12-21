@@ -124,6 +124,7 @@ android {
         buildConfigField "int", "OFFICIAL_VERSION_CODE", APP_VERSION_CODE
         buildConfigField "int", "APP_ID", telegramAppId
         buildConfigField "String", "APP_HASH", "\"" + telegramAppHash + "\""
+        buildConfigField "String", "APPLICATION_ID", "\"" + APP_PACKAGE + "\""
 
         externalNativeBuild {
             cmake {
