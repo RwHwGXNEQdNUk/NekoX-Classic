@@ -25,9 +25,9 @@ fun Context.getSignature(): Signature {
         if (Build.VERSION.SDK_INT >= 28) GET_SIGNING_CERTIFICATES else GET_SIGNATURES
     )
     return if (Build.VERSION.SDK_INT >= 28) {
-        appInfo.signingInfo.apkContentsSigners[0]
+        appInfo.signingInfo!!.apkContentsSigners[0]
     } else {
-        appInfo.signatures[0]
+        appInfo.signatures!![0]
     }
 }
 

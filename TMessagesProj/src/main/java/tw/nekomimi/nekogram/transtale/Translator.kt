@@ -97,11 +97,11 @@ interface Translator {
                 providerYouDao -> if (language == "zh") {
                     language = "zh-CHS"
                 }
-                providerDeepL -> language = language.toUpperCase()
+                providerDeepL -> language = language.uppercase()
                 providerMicrosoft,
                 providerGoogle,
                 providerGoogleCN -> if (language == "zh") {
-                    val countryUpperCase = country.toUpperCase()
+                    val countryUpperCase = country.uppercase()
                     if (countryUpperCase == "CN" || countryUpperCase == "DUANG") {
                         language = if (provider == providerMicrosoft) "zh-Hans" else "zh-CN"
                     } else if (countryUpperCase == "TW" || countryUpperCase == "HK") {
@@ -130,7 +130,7 @@ interface Translator {
             }
 
             if (language == "zh") {
-                val countryUpperCase = country.toUpperCase()
+                val countryUpperCase = country.uppercase()
                 if (countryUpperCase == "CN") {
                     return CCConverter.get(CCTarget.SP).convert(result)
                 } else if (countryUpperCase == "TW") {
