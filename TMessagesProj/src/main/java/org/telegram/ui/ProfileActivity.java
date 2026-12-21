@@ -4880,9 +4880,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (documentId == null) {
                     req.emoji_status = new TLRPC.TL_emojiStatusEmpty();
                 } else if (until != null) {
-                    req.emoji_status = new TLRPC.TL_emojiStatusUntil();
-                    ((TLRPC.TL_emojiStatusUntil) req.emoji_status).document_id = documentId;
-                    ((TLRPC.TL_emojiStatusUntil) req.emoji_status).until = until;
+                    req.emoji_status = new TLRPC.TL_emojiStatus();
+                    ((TLRPC.TL_emojiStatus) req.emoji_status).document_id = documentId;
+                    ((TLRPC.TL_emojiStatus) req.emoji_status).until = until;
                 } else {
                     req.emoji_status = new TLRPC.TL_emojiStatus();
                     ((TLRPC.TL_emojiStatus) req.emoji_status).document_id = documentId;
@@ -4919,8 +4919,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             }
         };
         TLRPC.User user = getMessagesController().getUser(userId);
-        if (user != null && user.emoji_status instanceof TLRPC.TL_emojiStatusUntil && ((TLRPC.TL_emojiStatusUntil) user.emoji_status).until > (int) (System.currentTimeMillis() / 1000)) {
-            popupLayout.setExpireDateHint(((TLRPC.TL_emojiStatusUntil) user.emoji_status).until);
+        if (user != null && user.emoji_status instanceof TLRPC.TL_emojiStatus && ((TLRPC.TL_emojiStatus) user.emoji_status).until > (int) (System.currentTimeMillis() / 1000)) {
+            popupLayout.setExpireDateHint(((TLRPC.TL_emojiStatus) user.emoji_status).until);
         }
         popupLayout.setSelected(emojiStatusDrawable[1] != null && emojiStatusDrawable[1].getDrawable() instanceof AnimatedEmojiDrawable ? ((AnimatedEmojiDrawable) emojiStatusDrawable[1].getDrawable()).getDocumentId() : null);
         popupLayout.setSaveState(3);
@@ -7720,8 +7720,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
         if (emojiStatus instanceof TLRPC.TL_emojiStatus) {
             emojiStatusDrawable[a].set(((TLRPC.TL_emojiStatus) emojiStatus).document_id, animated);
-        } else if (emojiStatus instanceof TLRPC.TL_emojiStatusUntil && ((TLRPC.TL_emojiStatusUntil) emojiStatus).until > (int) (System.currentTimeMillis() / 1000) && !reportSpam) {
-            emojiStatusDrawable[a].set(((TLRPC.TL_emojiStatusUntil) emojiStatus).document_id, animated);
+        } else if (emojiStatus instanceof TLRPC.TL_emojiStatus && ((TLRPC.TL_emojiStatus) emojiStatus).until > (int) (System.currentTimeMillis() / 1000) && !reportSpam) {
+            emojiStatusDrawable[a].set(((TLRPC.TL_emojiStatus) emojiStatus).document_id, animated);
         } else {
             emojiStatusDrawable[a].set(getPremiumCrossfadeDrawable(), animated);
         }
@@ -7890,7 +7890,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     } else if (user.verified) {
                         rightIcon = getVerifiedCrossfadeDrawable();
                         nameTextViewRightDrawableContentDescription = LocaleController.getString("AccDescrVerified", R.string.AccDescrVerified);
-                    } else if (user.emoji_status instanceof TLRPC.TL_emojiStatus || user.emoji_status instanceof TLRPC.TL_emojiStatusUntil && ((TLRPC.TL_emojiStatusUntil) user.emoji_status).until > (int) (System.currentTimeMillis() / 1000)) {
+                    } else if (user.emoji_status instanceof TLRPC.TL_emojiStatus || user.emoji_status instanceof TLRPC.TL_emojiStatus && ((TLRPC.TL_emojiStatus) user.emoji_status).until > (int) (System.currentTimeMillis() / 1000)) {
                         rightIconIsStatus = true;
                         rightIconIsPremium = false;
                         rightIcon = getEmojiStatusDrawable(user.emoji_status, false, false, a);
@@ -7912,7 +7912,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         rightIcon = getScamDrawable(user.scam ? 0 : 1);
                     } else if (user.verifiedExtended()) {
                         rightIcon = getVerifiedCrossfadeDrawable();
-                    } else if (user.emoji_status instanceof TLRPC.TL_emojiStatus || user.emoji_status instanceof TLRPC.TL_emojiStatusUntil && ((TLRPC.TL_emojiStatusUntil) user.emoji_status).until > (int) (System.currentTimeMillis() / 1000)) {
+                    } else if (user.emoji_status instanceof TLRPC.TL_emojiStatus || user.emoji_status instanceof TLRPC.TL_emojiStatus && ((TLRPC.TL_emojiStatus) user.emoji_status).until > (int) (System.currentTimeMillis() / 1000)) {
                         rightIconIsStatus = true;
                         rightIconIsPremium = false;
                         rightIcon = getEmojiStatusDrawable(user.emoji_status, true, true, a);

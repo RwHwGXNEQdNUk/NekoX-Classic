@@ -481,8 +481,8 @@ public class UserCell extends FrameLayout implements NotificationCenter.Notifica
             nameTextView.setText(name);
         }
         if (currentUser != null && MessagesController.getInstance(currentAccount).isPremiumUser(currentUser)) {
-            if (currentUser.emoji_status instanceof TLRPC.TL_emojiStatusUntil && ((TLRPC.TL_emojiStatusUntil) currentUser.emoji_status).until > (int) (System.currentTimeMillis() / 1000)) {
-                emojiStatus.set(((TLRPC.TL_emojiStatusUntil) currentUser.emoji_status).document_id, false);
+            if (currentUser.emoji_status instanceof TLRPC.TL_emojiStatus && ((TLRPC.TL_emojiStatus) currentUser.emoji_status).until > (int) (System.currentTimeMillis() / 1000)) {
+                emojiStatus.set(((TLRPC.TL_emojiStatus) currentUser.emoji_status).document_id, false);
                 emojiStatus.setColor(Theme.getColor(Theme.key_chats_verifiedBackground, resourcesProvider));
                 nameTextView.setRightDrawable(emojiStatus);
             } else if (currentUser.emoji_status instanceof TLRPC.TL_emojiStatus) {

@@ -4981,6 +4981,9 @@ public class NotificationsController extends BaseController {
     public final static int TYPE_GROUP = 0;
     public final static int TYPE_PRIVATE = 1;
     public final static int TYPE_CHANNEL = 2;
+    public final static int TYPE_STORIES = 3;
+    public final static int TYPE_REACTIONS_MESSAGES = 4;
+    public final static int TYPE_REACTIONS_STORIES = 5;
 
     public void updateServerNotificationsSettings(int type) {
         SharedPreferences preferences = getAccountInstance().getNotificationsSettings();

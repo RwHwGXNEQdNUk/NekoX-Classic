@@ -195,10 +195,10 @@ public class OpeningHoursActivity extends BaseFragment implements NotificationCe
 //        Collections.sort(array, (a, b) -> a.start_minute - b.start_minute);
 //        for (int i = 0; i < array.size() - 1; ++i) {
 //            if (i + 1 >= array.size()) continue;
-//            TLRPC.TL_businessWeeklyOpen weekly = array.get(i);
-//            TLRPC.TL_businessWeeklyOpen nextWeekly = array.get(i + 1);
+//            org.telegram.tgnet.tl.TL_account.TL_businessWeeklyOpen weekly = array.get(i);
+//            org.telegram.tgnet.tl.TL_account.TL_businessWeeklyOpen nextWeekly = array.get(i + 1);
 //            if (weekly.end_minute + 1 >= nextWeekly.start_minute) {
-//                TLRPC.TL_businessWeeklyOpen newWeekly = new TLRPC.TL_businessWeeklyOpen();
+//                org.telegram.tgnet.tl.TL_account.TL_businessWeeklyOpen newWeekly = new org.telegram.tgnet.tl.TL_account.TL_businessWeeklyOpen();
 //                newWeekly.start_minute = weekly.start_minute;
 //                newWeekly.end_minute = nextWeekly.end_minute;
 //                array.set(i, newWeekly);

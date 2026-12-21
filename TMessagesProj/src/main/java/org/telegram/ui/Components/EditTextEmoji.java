@@ -71,6 +71,10 @@ public class EditTextEmoji extends FrameLayout implements NotificationCenter.Not
 
     public static final int STYLE_FRAGMENT = 0;
     public static final int STYLE_DIALOG = 1;
+    public static final int STYLE_STORY = 2;
+    public static final int STYLE_PHOTOVIEWER = 3;
+    public static final int STYLE_GIFT = 4;
+    public static final int STYLE_CALL = 5;
 
     private boolean waitingForKeyboardOpen;
     private boolean isAnimatePopupClosing;

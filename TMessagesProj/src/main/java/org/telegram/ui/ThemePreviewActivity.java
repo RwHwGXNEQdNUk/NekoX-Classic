@@ -276,8 +276,22 @@ public class ThemePreviewActivity extends BaseFragment implements DownloadContro
 
     private WallpaperActivityDelegate delegate;
 
+    DayNightSwitchDelegate onSwitchDayNightDelegate;
+
     public interface WallpaperActivityDelegate {
         void didSetNewBackground();
+    }
+
+    public interface DayNightSwitchDelegate {
+        boolean isDark();
+
+        boolean supportsAnimation();
+
+        void switchDayNight(boolean animated);
+    }
+
+    public void setOnSwitchDayNightDelegate(DayNightSwitchDelegate delegate) {
+        this.onSwitchDayNightDelegate = delegate;
     }
 
     public ThemePreviewActivity(Object wallPaper, Bitmap bitmap) {

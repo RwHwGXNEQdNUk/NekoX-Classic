@@ -514,9 +514,9 @@ public class EmojiView extends FrameLayout implements NotificationCenter.Notific
             if (document == null) {
                 status = new TLRPC.TL_emojiStatusEmpty();
             } else if (until != null) {
-                status = new TLRPC.TL_emojiStatusUntil();
-                ((TLRPC.TL_emojiStatusUntil) status).document_id = document.id;
-                ((TLRPC.TL_emojiStatusUntil) status).until = until;
+                status = new TLRPC.TL_emojiStatus();
+                ((TLRPC.TL_emojiStatus) status).document_id = document.id;
+                ((TLRPC.TL_emojiStatus) status).until = until;
             } else {
                 status = new TLRPC.TL_emojiStatus();
                 ((TLRPC.TL_emojiStatus) status).document_id = document.id;

@@ -215,7 +215,7 @@ public class CallLogActivity extends BaseFragment implements NotificationCenter.
                     long fromId = msg.getFromChatId();
 					long userID = fromId == getUserConfig().getClientUserId() ? msg.messageOwner.peer_id.user_id : fromId;
 					int callType = fromId == getUserConfig().getClientUserId() ? TYPE_OUT : TYPE_IN;
-                    org.telegram.tgnet.tl.TL_phone.PhoneCallDiscardReason reason = msg.messageOwner.action.reason;
+                    TLRPC.PhoneCallDiscardReason reason = msg.messageOwner.action.reason;
                     if (callType == TYPE_IN && (reason instanceof TLRPC.TL_phoneCallDiscardReasonMissed || reason instanceof TLRPC.TL_phoneCallDiscardReasonBusy)) {
                         callType = TYPE_MISSED;
                     }
@@ -784,7 +784,7 @@ public class CallLogActivity extends BaseFragment implements NotificationCenter.
                         continue;
                     }
 					int callType = MessageObject.getFromChatId(msg) == getUserConfig().getClientUserId() ? TYPE_OUT : TYPE_IN;
-                    org.telegram.tgnet.tl.TL_phone.PhoneCallDiscardReason reason = msg.action.reason;
+                    TLRPC.PhoneCallDiscardReason reason = msg.action.reason;
                     if (callType == TYPE_IN && (reason instanceof TLRPC.TL_phoneCallDiscardReasonMissed || reason instanceof TLRPC.TL_phoneCallDiscardReasonBusy)) {
                         callType = TYPE_MISSED;
                     }

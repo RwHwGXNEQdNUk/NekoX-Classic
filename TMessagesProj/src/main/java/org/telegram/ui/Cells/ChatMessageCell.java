@@ -17025,7 +17025,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     phone = getThemedDrawable(isDrawSelectionBackground() ? Theme.key_drawable_msgOutCallAudioSelected : Theme.key_drawable_msgOutCallAudio);
                 }
             } else {
-                org.telegram.tgnet.tl.TL_phone.PhoneCallDiscardReason reason = currentMessageObject.messageOwner.action.reason;
+                TLRPC.PhoneCallDiscardReason reason = currentMessageObject.messageOwner.action.reason;
                 if (reason instanceof TLRPC.TL_phoneCallDiscardReasonMissed || reason instanceof TLRPC.TL_phoneCallDiscardReasonBusy) {
                     icon = Theme.chat_msgCallDownRedDrawable;
                 } else {

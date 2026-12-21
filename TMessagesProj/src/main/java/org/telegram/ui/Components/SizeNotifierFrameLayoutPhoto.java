@@ -82,4 +82,8 @@ public class SizeNotifierFrameLayoutPhoto extends SizeNotifierFrameLayout {
             });
         }
     }
+
+    public interface SizeNotifierFrameLayoutPhotoDelegate {
+        void onSizeChanged(int height, boolean isWidthGreater);
+    }
 }

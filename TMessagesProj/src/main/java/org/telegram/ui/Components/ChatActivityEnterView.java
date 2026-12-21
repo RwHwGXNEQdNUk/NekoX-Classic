@@ -35,6 +35,7 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PixelFormat;
 import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.Rect;
 import android.graphics.RectF;
@@ -75,6 +76,7 @@ import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.animation.DecelerateInterpolator;
+import android.view.animation.OvershootInterpolator;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 import android.webkit.MimeTypeMap;
@@ -102,6 +104,7 @@ import androidx.dynamicanimation.animation.DynamicAnimation;
 import androidx.dynamicanimation.animation.SpringAnimation;
 import androidx.dynamicanimation.animation.SpringForce;
 import androidx.recyclerview.widget.ChatListItemAnimator;
+import androidx.interpolator.view.animation.FastOutSlowInInterpolator;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import org.jetbrains.annotations.NotNull;
@@ -158,6 +161,7 @@ import org.telegram.ui.GroupStickersActivity;
 import org.telegram.ui.LaunchActivity;
 import org.telegram.ui.PhotoViewer;
 import org.telegram.ui.PremiumPreviewFragment;
+import org.telegram.ui.Stars.StarsIntroActivity;
 import org.telegram.ui.ProfileActivity;
 import org.telegram.ui.StickersActivity;
 import org.telegram.ui.TopicsFragment;
@@ -10084,11 +10088,11 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements Notific
             updateRecordInterface(RECORD_STATE_CANCEL_BY_TIME);
         } else if (id == NotificationCenter.updateBotMenuButton) {
             long botId = (long) args[0];
-            TLRPC.BotMenuButton botMenuButton = (TLRPC.BotMenuButton) args[1];
+            org.telegram.tgnet.tl.TL_bots.BotMenuButton botMenuButton = (org.telegram.tgnet.tl.TL_bots.BotMenuButton) args[1];
 
             if (botId == dialog_id) {
-                if (botMenuButton instanceof TLRPC.TL_botMenuButton) {
-                    TLRPC.TL_botMenuButton webViewButton = (TLRPC.TL_botMenuButton) botMenuButton;
+                if (botMenuButton instanceof org.telegram.tgnet.tl.TL_bots.TL_botMenuButton) {
+                    org.telegram.tgnet.tl.TL_bots.TL_botMenuButton webViewButton = (org.telegram.tgnet.tl.TL_bots.TL_botMenuButton) botMenuButton;
                     botMenuWebViewTitle = webViewButton.text;
                     botMenuWebViewUrl = webViewButton.url;
                     botMenuButtonType = BotMenuButtonType.WEB_VIEW;
@@ -10974,9 +10978,9 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements Notific
 
         if (botInfo.size() == 1 && botInfo.valueAt(0).user_id == dialog_id) {
             org.telegram.tgnet.tl.TL_bots.BotInfo info = botInfo.valueAt(0);
-            TLRPC.BotMenuButton menuButton = info.menu_button;
-            if (menuButton instanceof TLRPC.TL_botMenuButton) {
-                TLRPC.TL_botMenuButton webViewButton = (TLRPC.TL_botMenuButton) menuButton;
+            org.telegram.tgnet.tl.TL_bots.BotMenuButton menuButton = info.menu_button;
+            if (menuButton instanceof org.telegram.tgnet.tl.TL_bots.TL_botMenuButton) {
+                org.telegram.tgnet.tl.TL_bots.TL_botMenuButton webViewButton = (org.telegram.tgnet.tl.TL_bots.TL_botMenuButton) menuButton;
                 botMenuWebViewTitle = webViewButton.text;
                 botMenuWebViewUrl = webViewButton.url;
                 botMenuButtonType = BotMenuButtonType.WEB_VIEW;
@@ -11070,4 +11074,445 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements Notific
         COMMANDS,
         WEB_VIEW
     }
+
+    public static class SendButton extends View {
+
+        public static final float INFINITE_LOADING = -3f;
+
+        public final Theme.ResourcesProvider resourcesProvider;
+
+        public int resId;
+
+        private Drawable drawable;
+        private Drawable inactiveDrawable;
+        private Drawable drawableInverse;
+        private final AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable emojiDrawable;
+
+        private long starsPrice;
+        private int messagesCount;
+        private final AnimatedTextView.AnimatedTextDrawable priceText;
+        private final AnimatedFloat animatedPriceVisible = new AnimatedFloat(this, 0, 320, CubicBezierInterpolator.EASE_OUT_QUINT);
+
+        public boolean center;
+
+        private final Paint backgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint countClearPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        public SendButton(Context context, int resId, Theme.ResourcesProvider resourcesProvider) {
+            this(context, resId, resourcesProvider, false);
+        }
+
+        private boolean isNewDesignSendButton;
+
+        public SendButton(Context context, int resId, Theme.ResourcesProvider resourcesProvider, boolean isNewDesignSendButton) {
+            super(context);
+
+            this.resId = resId;
+            this.resourcesProvider = resourcesProvider;
+            this.isNewDesignSendButton = isNewDesignSendButton;
+
+            priceText = new AnimatedTextView.AnimatedTextDrawable();
+            priceText.setTextSize(dp(15));
+            priceText.setTypeface(AndroidUtilities.getTypeface("fonts/rmedium.ttf"));
+            priceText.setTextColor(0xFFFFFFFF);
+            priceText.setGravity(Gravity.LEFT);
+            priceText.setCallback(this);
+
+            drawable = context.getResources().getDrawable(resId).mutate();
+            inactiveDrawable = context.getResources().getDrawable(resId).mutate();
+            drawableInverse = context.getResources().getDrawable(resId).mutate();
+            emojiDrawable = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(this, dp(14));
+
+            loadingPaint.setStyle(Paint.Style.STROKE);
+            loadingPaint.setStrokeWidth(dp(2));
+            loadingPaint.setStrokeJoin(Paint.Join.ROUND);
+            loadingPaint.setStrokeCap(Paint.Cap.ROUND);
+
+            countClearPaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.CLEAR));
+
+            count.setCallback(this);
+            count.setTextColor(0xFFFFFFFF);
+            count.setTextSize(dp(14));
+            count.setTypeface(AndroidUtilities.getTypeface("fonts/num.otf"));
+            count.setGravity(Gravity.CENTER);
+        }
+
+        public void setResourceId(int resId) {
+            if (this.resId != resId) {
+                this.resId = resId;
+                drawable = getContext().getResources().getDrawable(resId).mutate();
+                inactiveDrawable = getContext().getResources().getDrawable(resId).mutate();
+                drawableInverse = getContext().getResources().getDrawable(resId).mutate();
+                invalidate();
+            }
+        }
+
+        private int circleSize = -1;
+        public void setCircleSize(int size) {
+            this.circleSize = size;
+        }
+        public int getCircleSize() {
+            if (circleSize >= 0)
+                return circleSize;
+            return getMeasuredHeight() - dp(8);
+        }
+
+        private float circlePadX, circlePadY;
+        public void setCirclePadding(float x, float y) {
+            circlePadX = x;
+            circlePadY = y;
+        }
+
+        private final ColoredImageSpan[] spans = new ColoredImageSpan[1];
+        public void setStarsPrice(long price, int count) {
+            setStarsPrice(price, count, true);
+        }
+        public void setStarsPrice(long price, int count, boolean animated) {
+            if (starsPrice == price && messagesCount == count) return;
+            starsPrice = price;
+            messagesCount = count;
+            if (price > 0) {
+                priceText.setText(StarsIntroActivity.replaceStars(false, "⭐️" + AndroidUtilities.formatWholeNumber((int) (price * Math.max(1, messagesCount)), 0), spans), animated);
+            } else {
+                priceText.setText("", animated);
+            }
+            if (!animated) {
+                animatedPriceVisible.force(starsPrice > 0);
+            } else {
+                invalidate();
+            }
+        }
+
+        @Override
+        protected boolean verifyDrawable(@NonNull Drawable who) {
+            return who == count || who == emojiDrawable || who == priceText || super.verifyDrawable(who);
+        }
+
+        public void setEffect(long effectId) {
+            TLRPC.TL_availableEffect effect = MessagesController.getInstance(UserConfig.selectedAccount).getEffect(effectId);
+            setEmoji(effect != null ? Emoji.getEmojiDrawable(effect.emoticon) : null);
+        }
+
+        public void setEmoji(Drawable drawable) {
+            emojiDrawable.set(drawable, true);
+        }
+
+        @Override
+        public void invalidate(int l, int t, int r, int b) {
+            super.invalidate(l, t, r, b);
+        }
+
+        public boolean isOpen() {
+            return starsPrice > 0;
+        }
+
+        public boolean isInScheduleMode() {
+            return false;
+        }
+
+        public boolean isInactive() {
+            return false;
+        }
+
+        public boolean shouldDrawBackground() {
+            return false;
+        }
+
+        public int getFillColor() {
+            return Theme.getColor(Theme.key_chat_messagePanelSend, resourcesProvider);
+        }
+
+        public final AnimatedFloat open = new AnimatedFloat(this, 0, 420, CubicBezierInterpolator.EASE_OUT_QUINT);
+        public final ButtonBounce bounce = new ButtonBounce(this);
+
+        private boolean infiniteLoading;
+        private final FastOutSlowInInterpolator loadingInterpolator = new FastOutSlowInInterpolator();
+
+        private boolean loadingShown;
+        private float loadingProgress;
+        private final AnimatedFloat loadingAnimatedShown = new AnimatedFloat(this, 0, 420, CubicBezierInterpolator.EASE_OUT_QUINT);
+        private final AnimatedFloat loadingAnimatedProgress = new AnimatedFloat(this, 0, 500, CubicBezierInterpolator.EASE_OUT_QUINT);
+
+        private final Path path = new Path();
+        private final Paint loadingPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        private final AnimatedTextView.AnimatedTextDrawable count = new AnimatedTextView.AnimatedTextDrawable(true, true, true);
+        private float countBounceScale = 1f;
+
+        private final AnimatedFloat appear = new AnimatedFloat(this, 0, 320, CubicBezierInterpolator.EASE_OUT_QUINT);
+        public void appear() {
+            appear.force(0);
+            invalidate();
+        }
+
+        @Override
+        public void setPressed(boolean pressed) {
+            super.setPressed(pressed);
+            bounce.setPressed(pressed);
+        }
+
+        @Override
+        protected void onDraw(@NonNull Canvas canvas) {
+            final int saved = canvas.save();
+
+            if (!isNewDesignSendButton) {
+                canvas.saveLayerAlpha(0, 0, getWidth(), getHeight(), 0xFF, Canvas.ALL_SAVE_FLAG);
+            }
+            updateColors();
+            if (isNewDesignSendButton) {
+                checkBackgroundRect();
+                canvas.drawRoundRect(backgroundRect, dp(RADIUS), dp(RADIUS), backgroundPaint);
+            }
+
+            final boolean inactive = isInactive();
+            final Drawable drawable = inactive ? this.inactiveDrawable : this.drawable;
+
+            int x, y;
+            if (isNewDesignSendButton) {
+                x = Math.round(backgroundRect.right - backgroundRect.height() / 2f - drawable.getIntrinsicWidth() / 2f);
+                y = Math.round(backgroundRect.top + backgroundRect.height() / 2f - drawable.getIntrinsicHeight() / 2f);
+            } else {
+                x = getMeasuredWidth() - getMeasuredHeight() / 2 - drawable.getIntrinsicWidth() / 2;
+                y = (getMeasuredHeight() - drawable.getIntrinsicHeight()) / 2;
+                if (center) {
+
+                } else if (isInScheduleMode()) {
+                    y -= dp(1);
+                } else {
+                    x += dp(2);
+                }
+            }
+
+            final float loadingShown = this.loadingAnimatedShown.set(this.loadingShown);
+
+            final float openProgress = open.set(isOpen());
+            final float priceProgress = animatedPriceVisible.set(starsPrice > 0);
+            final float appear = this.appear.set(1);
+            if (openProgress < 1) {
+                canvas.save();
+                canvas.translate(-dp(24) * (1f - appear), dp(24) * (1f - appear));
+                final float s = lerp(0.35f, 1.0f, appear);
+                canvas.scale(s, s, x + drawable.getIntrinsicWidth() / 2f, y + drawable.getIntrinsicHeight() / 2f);
+                canvas.rotate(60 * (1f - appear), x + drawable.getIntrinsicWidth() / 2f, y + drawable.getIntrinsicHeight() / 2f);
+                drawable.setBounds(x, y, x + drawable.getIntrinsicWidth(), y + drawable.getIntrinsicHeight());
+                drawable.setAlpha((int) (0xFF * (1.0f - priceProgress)));
+                drawable.draw(canvas);
+                canvas.restore();
+            }
+            final float right = lerp(lerp(getMeasuredWidth() - getMeasuredHeight() / 2.0f, getMeasuredWidth() - dp(4), openProgress) - circlePadX, getMeasuredWidth() - dp(9), priceProgress);
+            final float cy = lerp(getMeasuredHeight() - circlePadY - dp(4) - getCircleSize() / 2, getMeasuredHeight() - dp(24), priceProgress);
+            final float w = lerp(getCircleSize(), dp(isNewDesignSendButton ? (10 + 10) : (11 + 11)) + priceText.getCurrentWidth(), priceProgress) * openProgress;
+            final float h = lerp(getCircleSize(), dp(32), priceProgress) * openProgress;
+            setPivotX(right - w / 2.0f);
+            setPivotY(cy);
+
+            if (openProgress > 0) {
+                canvas.save();
+                path.rewind();
+                final float r = Math.min(w, h) / 2.0f;
+                AndroidUtilities.rectTmp.set(right - w, cy - h / 2.0f, right, cy + h / 2.0f);
+                path.addRoundRect(AndroidUtilities.rectTmp, r, r, Path.Direction.CW);
+                if (!isNewDesignSendButton) {
+                    canvas.drawPath(path, backgroundPaint);
+                }
+                canvas.clipPath(path);
+                if (loadingShown > 0) {
+                    loadingPaint.setColor(0xFFFFFFFF);
+                    loadingPaint.setAlpha((int) (0xFF * loadingShown));
+                    final float R = dp(8.66f);
+                    AndroidUtilities.rectTmp.set(right - w / 2.0f - R, cy - R, right - w / 2.0f + R, cy + R);
+                    if (infiniteLoading) {
+                        final long t = System.currentTimeMillis() % 5400L;
+                        float segment0 = Math.max(0, 1520 * t / 5400f - 20);
+                        float segment1 = 1520 * t / 5400f;
+                        for (int i = 0; i < 4; ++i) {
+                            segment1 += loadingInterpolator.getInterpolation((t - i * 1350) / 667f) * 250;
+                            segment0 += loadingInterpolator.getInterpolation((t - (667 + i * 1350)) / 667f) * 250;
+                        }
+                        canvas.drawArc(AndroidUtilities.rectTmp, segment0, segment1 - segment0, false, loadingPaint);
+                    } else {
+                        float startAngle = -90f;
+                        startAngle += (System.currentTimeMillis() % 3000L / 1000f * 120f) % 360f;
+                        canvas.drawArc(AndroidUtilities.rectTmp, startAngle, 360 * loadingAnimatedProgress.set(this.loadingProgress), false, loadingPaint);
+                    }
+                    canvas.save();
+                    final float s = AndroidUtilities.lerp(1f, .6f, loadingShown);
+                    canvas.scale(s, s, right - w / 2.0f, cy);
+                    invalidate();
+                }
+                if (priceProgress > 0) {
+                    if (isNewDesignSendButton) {
+                        priceText.setBounds(backgroundRect.left + dp(10), backgroundRect.top, backgroundRect.right, backgroundRect.bottom);
+                    } else {
+                        priceText.setBounds(getMeasuredWidth() - priceText.getAnimateToWidth() - dp(9 + 11), getMeasuredHeight() - dp(48), getMeasuredWidth() - dp(9 + 11), getMeasuredHeight());
+                    }
+                    priceText.setAlpha((int) (0xFF * priceProgress * (1.0f - loadingShown)));
+                    priceText.draw(canvas);
+                }
+                drawableInverse.setAlpha((int) (0xFF * (1f - loadingShown) * (1f - priceProgress)));
+                if (circleSize > 0) {
+                    drawableInverse.setBounds((int) (right - w / 2.0f - drawableInverse.getIntrinsicWidth() / 2.0f), (int) (cy - drawableInverse.getIntrinsicHeight() / 2.0f), (int) (right - w / 2.0f + drawableInverse.getIntrinsicWidth() / 2.0f), (int) (cy + drawableInverse.getIntrinsicHeight() / 2.0f));
+                } else {
+                    drawableInverse.setBounds(x, y, x + drawable.getIntrinsicWidth(), y + drawable.getIntrinsicHeight());
+                }
+                drawableInverse.draw(canvas);
+                if (loadingShown > 0) {
+                    canvas.restore();
+                }
+                canvas.restore();
+            }
+
+            final float countScale = (!TextUtils.isEmpty(count.getText()) ? 1f : 0f) * (1.0f - priceProgress);
+            {
+                final float sz = Math.max(dp(12) + count.getCurrentWidth(), dp(24));
+                final float _cx = getMeasuredWidth() - circlePadX - sz / 2f;
+                final float _cy = getMeasuredHeight() - circlePadY - sz / 2f;
+                count.setBounds((int) (_cx - sz / 2f), (int) (_cy - sz / 2f), (int) (_cx + sz / 2f), (int) (_cy + sz / 2f));
+                if (countScale > 0) {
+                    if (!isNewDesignSendButton) {
+                        canvas.drawCircle(_cx, _cy, (sz / 2f + dp(2)) * countScale * countBounceScale, countClearPaint);
+                        canvas.drawCircle(_cx, _cy, sz / 2f * countScale * countBounceScale, backgroundPaint);
+                    }
+                    count.setAlpha((int) (0xFF * countScale));
+                    count.draw(canvas);
+                }
+            }
+
+            if (countScale < 1) {
+                final int r = dp(8);
+                final int _cx = (int) lerp(getMeasuredWidth() - getCircleSize() / 2.0f - circlePadX + dp(12), right - dp(2), priceProgress);
+                final int _cy = (int) lerp(getMeasuredHeight() - getCircleSize() / 2.0f - circlePadY + dp(10), getMeasuredHeight() - dp(12), priceProgress);
+
+                emojiDrawable.setBounds(_cx - r, _cy - r, _cx + r, _cy + r);
+                emojiDrawable.setAlpha((int) (0xFF * (1.0f - countScale)));
+                emojiDrawable.draw(canvas);
+            }
+
+            if (!isNewDesignSendButton) {
+                canvas.restore();
+            }
+
+            canvas.restoreToCount(saved);
+            super.onDraw(canvas);
+        }
+
+        public int width() {
+            return width(getMeasuredHeight());
+        }
+
+        public int width(int h) {
+            final float openProgress = isOpen() ? 1.0f : 0.0f;
+            final float priceProgress = starsPrice > 0 ? 1.0f : 0.0f;
+            return (int) lerp(circlePadX + getCircleSize() + circlePadX, dp(9 + 9) + dp(isNewDesignSendButton ? (10 + 10) : (11 + 11)) + priceText.getAnimateToWidth(), priceProgress * openProgress);
+        }
+
+        public int height() {
+            return this.height(getMeasuredHeight());
+        }
+
+        public int height(int h) {
+            final float priceProgress = starsPrice > 0 ? 1.0f : 0.0f;
+            return (int) lerp(circlePadY + getCircleSize() + circlePadY, dp(32), priceProgress);
+        }
+
+        @Override
+        public boolean onTouchEvent(MotionEvent event) {
+            if (getAlpha() <= 0f) { // for accessibility
+                return false;
+            }
+            if (event.getAction() == MotionEvent.ACTION_DOWN && (event.getX() < getWidth() - width() || event.getY() < getHeight() - height())) {
+                return false;
+            }
+            return super.onTouchEvent(event);
+        }
+
+        private int drawableColor;
+
+        public void updateColors() {
+            int color = isNewDesignSendButton ? Color.WHITE : Theme.getColor(Theme.key_chat_messagePanelSend, resourcesProvider);
+            if (color != drawableColor) {
+                drawableColor = color;
+                drawable.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN));
+                int c = Theme.getColor(Theme.key_chat_messagePanelIcons, resourcesProvider);
+                inactiveDrawable.setColorFilter(new PorterDuffColorFilter(Color.argb(0xb4, Color.red(c), Color.green(c), Color.blue(c)), PorterDuff.Mode.SRC_IN));
+                drawableInverse.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_chat_messagePanelVoicePressed, resourcesProvider), PorterDuff.Mode.SRC_IN));
+            }
+            if (isNewDesignSendButton) {
+                backgroundPaint.setColor(Theme.getColor(Theme.key_chat_messagePanelSend, resourcesProvider));
+            } else if (shouldDrawBackground()) {
+                backgroundPaint.setColor(getFillColor());
+            } else {
+                backgroundPaint.setColor(ColorUtils.setAlphaComponent(Color.WHITE, 75));
+            }
+        }
+
+        public void setLoading(boolean shown, float progress) {
+            if (loadingShown == shown && (!shown || Math.abs(loadingProgress - progress) < 0.01f) && infiniteLoading == Math.abs(progress - INFINITE_LOADING) < 0.01f)
+                return;
+            infiniteLoading = Math.abs(progress - INFINITE_LOADING) < 0.01f;
+            if (!loadingShown && shown) {
+                loadingAnimatedProgress.set(0, true);
+            }
+            loadingAnimatedShown.setDelay(shown && loadingAnimatedShown.get() >= 1f ? 650 : 0);
+            loadingShown = shown;
+            loadingProgress = !shown ? 1f : progress;
+            invalidate();
+        }
+
+        public void setCount(int count, boolean animated) {
+            this.count.setText(count <= 0 ? "" : "" + count, animated);
+            invalidate();
+        }
+
+        public void copyTo(SendButton btn) {
+            btn.isNewDesignSendButton = isNewDesignSendButton;
+            btn.count.setText(this.count.getText(), false);
+            btn.countBounceScale = countBounceScale;
+            btn.setEmoji(emojiDrawable.getDrawable());
+            btn.setStarsPrice(starsPrice, messagesCount);
+            btn.open.force(open.get());
+            btn.animatedPriceVisible.force(animatedPriceVisible.get());
+            btn.setCircleSize(circleSize);
+            btn.setCirclePadding(circlePadX, circlePadY);
+        }
+
+        private ValueAnimator bounceCountAnimator;
+        public void bounceCount() {
+            if (bounceCountAnimator != null) {
+                bounceCountAnimator.cancel();
+            }
+            bounceCountAnimator = ValueAnimator.ofFloat(.9f, 1f);
+            bounceCountAnimator.addUpdateListener(anm -> {
+                countBounceScale = (float) anm.getAnimatedValue();
+            });
+            bounceCountAnimator.addListener(new AnimatorListenerAdapter() {
+                @Override
+                public void onAnimationEnd(Animator animation) {
+                    countBounceScale = 1f;
+                }
+            });
+            bounceCountAnimator.setDuration(180);
+            bounceCountAnimator.setInterpolator(new OvershootInterpolator());
+            bounceCountAnimator.start();
+        }
+
+        /* * */
+
+        private final RectF backgroundRect = new RectF();
+        private static final int RADIUS = 19;
+
+        private void checkBackgroundRect() {
+            final int margin = dp(3);
+            final float height = dp(38);
+            final float width = Math.max(height, dp(10 + 10) + priceText.getCurrentWidth());
+            backgroundRect.set(
+                    getMeasuredWidth() - width - margin,
+                    getMeasuredHeight() - height - margin,
+                    getMeasuredWidth() - margin,
+                    getMeasuredHeight() - margin
+            );
+        }
+    }
+
+
 }

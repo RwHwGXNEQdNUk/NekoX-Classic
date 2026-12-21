@@ -549,17 +549,17 @@ public class MessageStatisticActivity extends BaseFragment implements Notificati
                 final String cacheKey = interactionsViewData.zoomToken + "_" + request.x;
                 int reqId = ConnectionsManager.getInstance(currentAccount).sendRequest(request, (response1, error1) -> {
                     ChartData childData = null;
-                    if (response1 instanceof TLRPC.TL_statsGraph) {
-                        String json = ((TLRPC.TL_statsGraph) response1).json.data;
+                    if (response1 instanceof org.telegram.tgnet.tl.TL_stats.TL_statsGraph) {
+                        String json = ((org.telegram.tgnet.tl.TL_stats.TL_statsGraph) response1).json.data;
                         try {
                             childData = StatisticActivity.createChartData(new JSONObject(json), 1, false);
                         } catch (JSONException e) {
                             e.printStackTrace();
                         }
-                    } else if (response1 instanceof TLRPC.TL_statsGraphError) {
+                    } else if (response1 instanceof org.telegram.tgnet.tl.TL_stats.TL_statsGraphError) {
                         AndroidUtilities.runOnUIThread(() -> {
                             if (getParentActivity() != null) {
-                                Toast.makeText(getParentActivity(), ((TLRPC.TL_statsGraphError) response1).error, Toast.LENGTH_LONG).show();
+                                Toast.makeText(getParentActivity(), ((org.telegram.tgnet.tl.TL_stats.TL_statsGraphError) response1).error, Toast.LENGTH_LONG).show();
                             }
                         });
                     }
@@ -679,15 +679,15 @@ public class MessageStatisticActivity extends BaseFragment implements Notificati
 
                             int reqId = ConnectionsManager.getInstance(currentAccount).sendRequest(request, (response, error) -> {
                                 ChartData childData = null;
-                                if (response instanceof TLRPC.TL_statsGraph) {
-                                    String json = ((TLRPC.TL_statsGraph) response).json.data;
+                                if (response instanceof org.telegram.tgnet.tl.TL_stats.TL_statsGraph) {
+                                    String json = ((org.telegram.tgnet.tl.TL_stats.TL_statsGraph) response).json.data;
                                     try {
                                         childData = StatisticActivity.createChartData(new JSONObject(json), data.graphType, false);
                                     } catch (JSONException e) {
                                         e.printStackTrace();
                                     }
-                                } else if (response instanceof TLRPC.TL_statsGraphError) {
-                                    Toast.makeText(getContext(), ((TLRPC.TL_statsGraphError) response).error, Toast.LENGTH_LONG).show();
+                                } else if (response instanceof org.telegram.tgnet.tl.TL_stats.TL_statsGraphError) {
+                                    Toast.makeText(getContext(), ((org.telegram.tgnet.tl.TL_stats.TL_statsGraphError) response).error, Toast.LENGTH_LONG).show();
                                 }
 
                                 ChartData finalChildData = childData;

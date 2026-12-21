@@ -76019,4 +76019,128 @@ public class TLRPC {
             }
         }
     }
+
+    public static class TL_auth_importBotAuthorization extends TLObject {
+        public static final int constructor = 0x67a3ff2c;
+
+        public int flags;
+        public int api_id;
+        public String api_hash;
+        public String bot_auth_token;
+
+        public TLObject deserializeResponse(InputSerializedData stream, int constructor, boolean exception) {
+            return TL_auth_authorization.TLdeserialize(stream, constructor, exception);
+        }
+
+        public void serializeToStream(OutputSerializedData stream) {
+            stream.writeInt32(constructor);
+            stream.writeInt32(flags);
+            stream.writeInt32(api_id);
+            stream.writeString(api_hash);
+            stream.writeString(bot_auth_token);
+        }
+    }
+
+    public static class TL_contacts_getLocated extends TLObject {
+        public static final int constructor = 0xd348bc44;
+
+        public int flags;
+        public boolean background;
+        public InputGeoPoint geo_point;
+        public int self_expires;
+
+        public TLObject deserializeResponse(InputSerializedData stream, int constructor, boolean exception) {
+            return Updates.TLdeserialize(stream, constructor, exception);
+        }
+
+        public void serializeToStream(OutputSerializedData stream) {
+            stream.writeInt32(constructor);
+            flags = background ? (flags | 2) : (flags & ~2);
+            stream.writeInt32(flags);
+            geo_point.serializeToStream(stream);
+            if ((flags & 1) != 0) {
+                stream.writeInt32(self_expires);
+            }
+        }
+    }
+
+    public static class TL_updateChannelPinnedTopics extends Update {
+        public static final int constructor = 0xfe198602;
+
+        public int flags;
+        public long channel_id;
+        public ArrayList<Integer> order = new ArrayList<>();
+
+        public void readParams(InputSerializedData stream, boolean exception) {
+            flags = stream.readInt32(exception);
+            channel_id = stream.readInt64(exception);
+            if ((flags & 1) != 0) {
+                int magic = stream.readInt32(exception);
+                if (magic != 0x1cb5c415) {
+                    if (exception) {
+                        throw new RuntimeException(String.format("wrong Vector magic, got %x", magic));
+                    }
+                    return;
+                }
+                int count = stream.readInt32(exception);
+                for (int a = 0; a < count; a++) {
+                    order.add(stream.readInt32(exception));
+                }
+            }
+        }
+
+        public void serializeToStream(OutputSerializedData stream) {
+            stream.writeInt32(constructor);
+            stream.writeInt32(flags);
+            stream.writeInt64(channel_id);
+            if ((flags & 1) != 0) {
+                stream.writeInt32(0x1cb5c415);
+                int count = order.size();
+                stream.writeInt32(count);
+                for (int a = 0; a < count; a++) {
+                    stream.writeInt32(order.get(a));
+                }
+            }
+        }
+    }
+
+    public static class TL_updateChannelPinnedTopic extends Update {
+        public static final int constructor = 0x192efbe3;
+
+        public int flags;
+        public boolean pinned;
+        public long channel_id;
+        public int topic_id;
+
+        public void readParams(InputSerializedData stream, boolean exception) {
+            flags = stream.readInt32(exception);
+            pinned = (flags & 1) != 0;
+            channel_id = stream.readInt64(exception);
+            topic_id = stream.readInt32(exception);
+        }
+
+        public void serializeToStream(OutputSerializedData stream) {
+            stream.writeInt32(constructor);
+            flags = pinned ? (flags | 1) : (flags & ~1);
+            stream.writeInt32(flags);
+            stream.writeInt64(channel_id);
+            stream.writeInt32(topic_id);
+        }
+    }
+
+    public static class TL_updateGroupInvitePrivacyForbidden extends Update {
+        public static final int constructor = 0xccf08ad6;
+
+        public long user_id;
+
+        public void readParams(InputSerializedData stream, boolean exception) {
+            user_id = stream.readInt64(exception);
+        }
+
+        public void serializeToStream(OutputSerializedData stream) {
+            stream.writeInt32(constructor);
+            stream.writeInt64(user_id);
+        }
+    }
+
 }

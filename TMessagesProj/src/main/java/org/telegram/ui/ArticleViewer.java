@@ -90,6 +90,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.Keep;
+import androidx.core.graphics.ColorUtils;
 import androidx.annotation.NonNull;
 import androidx.collection.LongSparseArray;
 import androidx.recyclerview.widget.DefaultItemAnimator;
@@ -143,8 +144,10 @@ import org.telegram.ui.Components.AlertsCreator;
 import org.telegram.ui.Components.AnchorSpan;
 import org.telegram.ui.Components.AnimatedArrowDrawable;
 import org.telegram.ui.Components.AnimationProperties;
+import org.telegram.ui.Components.BackupImageView;
 import org.telegram.ui.Components.AvatarDrawable;
 import org.telegram.ui.Components.BulletinFactory;
+import org.telegram.ui.Components.ButtonWithCounterView;
 import org.telegram.ui.Components.CloseProgressDrawable2;
 import org.telegram.ui.Components.CombinedDrawable;
 import org.telegram.ui.Components.ContextProgressView;
@@ -171,6 +174,7 @@ import org.telegram.ui.Components.TextPaintWebpageUrlSpan;
 import org.telegram.ui.Components.TranslateAlert2;
 import org.telegram.ui.Components.TypefaceSpan;
 import org.telegram.ui.Components.WebPlayerView;
+import org.telegram.ui.web.BotWebViewContainer;
 
 import java.io.File;
 import java.net.URLDecoder;
@@ -11544,4 +11548,103 @@ public class ArticleViewer implements NotificationCenter.NotificationCenterDeleg
 
         }
     }
+
+    public static class ErrorContainer extends FrameLayout {
+
+        public final LinearLayout layout;
+        private boolean imageViewSet;
+        private final BackupImageView imageView;
+        private final TextView titleView;
+        private final TextView descriptionView;
+        private final TextView codeView;
+        public final ButtonWithCounterView buttonView;
+
+        public ErrorContainer(Context context) {
+            super(context);
+            setVisibility(GONE);
+
+            layout = new LinearLayout(context);
+            layout.setPadding(AndroidUtilities.dp(32), AndroidUtilities.dp(24), AndroidUtilities.dp(32), AndroidUtilities.dp(24));
+            layout.setOrientation(LinearLayout.VERTICAL);
+            layout.setGravity(Gravity.LEFT);
+            addView(layout, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER));
+
+            imageView = new BackupImageView(context);
+            layout.addView(imageView, LayoutHelper.createLinear(100, 100));
+
+            titleView = new TextView(context);
+            titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 19);
+            titleView.setTypeface(AndroidUtilities.bold());
+            titleView.setTextColor(0xFFFFFFFF);
+            layout.addView(titleView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT, 0, 4, 0, 2));
+
+            descriptionView = new TextView(context);
+            descriptionView.setTextSize(TypedValue.COMPLEX_UNIT_DIP,  15);
+            descriptionView.setTextColor(0xFFFFFFFF);
+            descriptionView.setSingleLine(false);
+            descriptionView.setMaxLines(3);
+            layout.addView(descriptionView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT, 0, 0, 0, 1));
+
+            codeView = new TextView(context);
+            codeView.setTextSize(TypedValue.COMPLEX_UNIT_DIP,  12);
+            codeView.setTextColor(0xFFFFFFFF);
+            codeView.setAlpha(.4f);
+            layout.addView(codeView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT));
+
+            buttonView = new ButtonWithCounterView(context, null);
+            buttonView.setMinimumWidth(AndroidUtilities.dp(140));
+            buttonView.setText(LocaleController.getString(R.string.Refresh), false);
+            layout.addView(buttonView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 40, Gravity.LEFT, 0, 12, 0, 0));
+        }
+
+        private ValueAnimator darkAnimator;
+        private boolean dark = true;
+        public void setDark(boolean dark, boolean animated) {
+            if (this.dark == dark) return;
+            this.dark = dark;
+            if (darkAnimator != null) {
+                darkAnimator.cancel();
+            }
+            if (animated) {
+                darkAnimator = ValueAnimator.ofFloat(dark ? 0 : 1, dark ? 1 : 0);
+                darkAnimator.addUpdateListener(anm -> {
+                    float t = (float) anm.getAnimatedValue();
+                    titleView.setTextColor(ColorUtils.blendARGB(0xFF000000, 0xFFFFFFFF, t));
+                    descriptionView.setTextColor(ColorUtils.blendARGB(0xFF000000, 0xFFFFFFFF, t));
+                    codeView.setTextColor(ColorUtils.blendARGB(0xFF000000, 0xFFFFFFFF, t));
+                });
+                darkAnimator.start();
+            } else {
+                titleView.setTextColor(!dark ? 0xFF000000 : 0xFFFFFFFF);
+                descriptionView.setTextColor(!dark ? 0xFF000000 : 0xFFFFFFFF);
+                codeView.setTextColor(!dark ? 0xFF000000 : 0xFFFFFFFF);
+            }
+        }
+
+        public void set(String botName, String description) {
+            titleView.setText(LocaleController.getString(R.string.WebErrorTitle));
+            descriptionView.setText(AndroidUtilities.replaceTags(LocaleController.formatString(R.string.WebErrorInfoBot, botName)));
+            codeView.setText(description);
+        }
+
+        public void set(String url, int code, String description) {
+            titleView.setText(LocaleController.getString(R.string.WebErrorTitle));
+            url = BotWebViewContainer.magic2tonsite(url);
+            CharSequence cs = AndroidUtilities.replaceTags(url == null || Uri.parse(url) == null || Uri.parse(url).getAuthority() == null ? LocaleController.getString(R.string.WebErrorInfo) : LocaleController.formatString(R.string.WebErrorInfoDomain, Uri.parse(url).getAuthority()));
+            cs = Emoji.replaceEmoji(cs, descriptionView.getPaint().getFontMetricsInt(), false);
+            descriptionView.setText(cs);
+            codeView.setText(description);
+        }
+
+        @Override
+        public void setVisibility(int visibility) {
+            super.setVisibility(visibility);
+            if (visibility == VISIBLE && !imageViewSet) {
+                imageViewSet = true;
+                MediaDataController.getInstance(UserConfig.selectedAccount).setPlaceholderImage(imageView, AndroidUtilities.STICKERS_PLACEHOLDER_PACK_NAME, "🧐", "100_100");
+            }
+        }
+    }
+
+
 }

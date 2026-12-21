@@ -961,7 +961,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 
 				org.telegram.tgnet.tl.TL_phone.requestCall reqCall = new org.telegram.tgnet.tl.TL_phone.requestCall();
 				reqCall.user_id = MessagesController.getInstance(currentAccount).getInputUser(user);
-				reqCall.protocol = new TLRPC.TL_phoneCallProtocol();
+				reqCall.protocol = new org.telegram.tgnet.tl.TL_phone.TL_phoneCallProtocol();
 				reqCall.video = videoCall;
 				reqCall.protocol.udp_p2p = true;
 				reqCall.protocol.udp_reflector = true;
@@ -1031,7 +1031,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 	}
 
 	private void acknowledgeCall(final boolean startRinging) {
-		if (privateCall instanceof TLRPC.TL_phoneCallDiscarded) {
+		if (privateCall instanceof org.telegram.tgnet.tl.TL_phone.TL_phoneCallDiscarded) {
 			if (BuildVars.LOGS_ENABLED) {
 				FileLog.w("Call " + privateCall.id + " was discarded before the service started, stopping");
 			}
@@ -1475,7 +1475,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 			FileLog.d("Call updated: " + phoneCall);
 		}
 		privateCall = phoneCall;
-		if (phoneCall instanceof TLRPC.TL_phoneCallDiscarded) {
+		if (phoneCall instanceof org.telegram.tgnet.tl.TL_phone.TL_phoneCallDiscarded) {
 			needSendDebugLog = phoneCall.need_debug;
 			needRateCall = phoneCall.need_rating;
 			if (BuildVars.LOGS_ENABLED) {
@@ -1491,7 +1491,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 			} else {
 				callEnded();
 			}
-		} else if (phoneCall instanceof TLRPC.TL_phoneCall && authKey == null) {
+		} else if (phoneCall instanceof org.telegram.tgnet.tl.TL_phone.TL_phoneCall && authKey == null) {
 			if (phoneCall.g_a_or_b == null) {
 				if (BuildVars.LOGS_ENABLED) {
 					FileLog.w("stopping VoIP service, Ga == null");
@@ -1547,7 +1547,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 			}
 
 			initiateActualEncryptedCall();
-		} else if (phoneCall instanceof TLRPC.TL_phoneCallAccepted && authKey == null) {
+		} else if (phoneCall instanceof org.telegram.tgnet.tl.TL_phone.TL_phoneCallAccepted && authKey == null) {
 			processAcceptedCall();
 		} else {
 			if (currentState == STATE_WAITING && phoneCall.receive_date != 0) {
@@ -1637,7 +1637,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 		req.peer = new TLRPC.TL_inputPhoneCall();
 		req.peer.id = privateCall.id;
 		req.peer.access_hash = privateCall.access_hash;
-		req.protocol = new TLRPC.TL_phoneCallProtocol();
+		req.protocol = new org.telegram.tgnet.tl.TL_phone.TL_phoneCallProtocol();
 		req.protocol.max_layer = Instance.getConnectionMaxLayer();
 		req.protocol.min_layer = CALL_MIN_LAYER;
 		req.protocol.udp_p2p = req.protocol.udp_reflector = true;
@@ -3206,7 +3206,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 				req1.peer = new TLRPC.TL_inputPhoneCall();
 				req1.peer.id = privateCall.id;
 				req1.peer.access_hash = privateCall.access_hash;
-				req1.protocol = new TLRPC.TL_phoneCallProtocol();
+				req1.protocol = new org.telegram.tgnet.tl.TL_phone.TL_phoneCallProtocol();
 				req1.protocol.udp_p2p = req1.protocol.udp_reflector = true;
 				req1.protocol.min_layer = CALL_MIN_LAYER;
 				req1.protocol.max_layer = Instance.getConnectionMaxLayer();
@@ -3217,7 +3217,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 							FileLog.w("accept call ok! " + response1);
 						}
 						privateCall = ((org.telegram.tgnet.tl.TL_phone.TL_phoneCall) response1).phone_call;
-						if (privateCall instanceof TLRPC.TL_phoneCallDiscarded) {
+						if (privateCall instanceof org.telegram.tgnet.tl.TL_phone.TL_phoneCallDiscarded) {
 							onCallUpdated(privateCall);
 						}
 					} else {

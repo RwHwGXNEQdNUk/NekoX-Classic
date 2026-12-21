@@ -607,6 +607,7 @@ public class ChatActivity extends BaseFragment implements NotificationCenter.Not
     private MessagesSearchAdapter messagesSearchAdapter;
     private AnimatorSet messagesSearchListViewAnimation;
 
+    public static final int MODE_DEFAULT = 0;
     public static final int MODE_SCHEDULED = 1;
     public static final int MODE_PINNED = 2;
 
@@ -834,6 +835,11 @@ public class ChatActivity extends BaseFragment implements NotificationCenter.Not
     private MessageObject unreadMessageObject;
     private MessageObject scrollToMessage;
     public int highlightMessageId = Integer.MAX_VALUE;
+    private String highlightMessageQuote;
+    private int highlightMessageQuoteOffset;
+    private boolean highlightMessageQuoteFirst;
+    private long highlightMessageQuoteFirstTime;
+    private boolean showNoQuoteAlert;
     private int scrollToMessagePosition = -10000;
     private Runnable unselectRunnable;
 
@@ -11222,6 +11228,260 @@ public class ChatActivity extends BaseFragment implements NotificationCenter.Not
                 hideFieldPanel(true);
             }
             chatActivityEnterView.setButtons(botButtons);
+        }
+    }
+
+    public static class ReplyQuote {
+        private static final int DEFAULT_QUOTE_LENGTH_MAX = 1024;
+
+        public final long peerId;
+        public MessageObject message;
+        public int start, end;
+        public int task_id;
+        public boolean outdated;
+        public boolean todo;
+
+        public String text;
+        public ArrayList<TLRPC.MessageEntity> entities;
+        public int offset, length;
+
+        public TLRPC.TodoItem task;
+
+        private ReplyQuote(long peerId, @NonNull MessageObject message, int start, int end) {
+            this.peerId = peerId;
+            this.message = message;
+            this.start = start;
+            this.end = end;
+            this.todo = false;
+            this.task_id = -1;
+
+            update();
+        }
+
+        private ReplyQuote(long peerId, @NonNull MessageObject message, int task_id) {
+            this.peerId = peerId;
+            this.message = message;
+            this.start = -1;
+            this.end = -1;
+            this.todo = true;
+            this.task_id = task_id;
+
+            update();
+        }
+
+        private static int findQuoteStart(String text, String quote, int quote_offset) {
+            if (text == null || quote == null) {
+                return -1;
+            }
+            if (quote_offset == -1) {
+                return text.indexOf(quote);
+            }
+            if (quote_offset + quote.length() < text.length() && text.startsWith(quote, quote_offset)) {
+                return quote_offset;
+            }
+            int nextIndex = text.indexOf(quote, quote_offset);
+            int prevIndex = text.lastIndexOf(quote, quote_offset);
+            if (nextIndex == -1) return prevIndex;
+            if (prevIndex == -1) return nextIndex;
+            if (nextIndex - quote_offset < quote_offset - prevIndex) {
+                return nextIndex;
+            }
+            return prevIndex;
+        }
+
+        private static TLRPC.TodoItem findTodoItem(MessageObject messageObject, int task_id) {
+            final TLRPC.MessageMedia media = MessageObject.getMedia(messageObject);
+            if (!(media instanceof TLRPC.TL_messageMediaToDo)) {
+                return null;
+            }
+            final TLRPC.TL_messageMediaToDo mediaTodo = (TLRPC.TL_messageMediaToDo) media;
+            if (mediaTodo.todo == null || mediaTodo.todo.list == null) {
+                return null;
+            }
+            for (int i = 0; i < mediaTodo.todo.list.size(); ++i) {
+                TLRPC.TodoItem ti = mediaTodo.todo.list.get(i);
+                if (ti.id == task_id) {
+                    return ti;
+                }
+            }
+            return null;
+        }
+
+        public static ReplyQuote from(MessageObject messageObject, String text, int offset) {
+            if (messageObject == null || messageObject.messageOwner == null || messageObject.messageOwner.message == null || text == null) {
+                return null;
+            }
+            int start = findQuoteStart(messageObject.messageOwner.message, text, offset);
+            if (start < 0) {
+                return null;
+            }
+            return new ReplyQuote(
+                    messageObject.getDialogId(),
+                    messageObject,
+                    start, start + text.length()
+            );
+        }
+
+        public static ReplyQuote from(MessageObject messageObject, int task_id) {
+            if (messageObject == null || messageObject.messageOwner == null || !(messageObject.messageOwner.media instanceof TLRPC.TL_messageMediaToDo)) {
+                return null;
+            }
+            return new ReplyQuote(
+                    messageObject.getDialogId(),
+                    messageObject,
+                    task_id
+            );
+        }
+
+        public static ReplyQuote from(MessageObject messageObject) {
+            if (messageObject == null || messageObject.messageOwner == null || messageObject.messageOwner.message == null) {
+                return null;
+            }
+            return from(messageObject, 0, Math.min(DEFAULT_QUOTE_LENGTH_MAX, messageObject.messageOwner.message.length()));
+        }
+
+        public static ReplyQuote from(MessageObject messageObject, int start, int end) {
+            if (messageObject == null) {
+                return null;
+            }
+            return new ReplyQuote(
+                    messageObject.getDialogId(),
+                    messageObject,
+                    start, end
+            );
+        }
+
+        private boolean update() {
+            if (message == null || message.messageOwner == null || message.messageOwner.message == null) {
+                FileLog.e("ReplyQuote: message is null");
+                return false;
+            }
+            if (todo) {
+                final TLRPC.TodoItem foundItem = findTodoItem(message, task_id);
+                if (foundItem == null) {
+                    FileLog.e("ReplyQuote: todo task is not found");
+                    return false;
+                }
+
+                task = foundItem;
+                return true;
+            } else {
+                if (end < start || end > message.messageOwner.message.length() || start > message.messageOwner.message.length() || start < 0 || end < 0) {
+                    FileLog.e("ReplyQuote: start/end are invalid (" + start + ", " + end + ", len=" + message.messageOwner.message.length() + ")");
+                    return false;
+                }
+                final String fulltext = message.messageOwner.message;
+                int realStart = Math.max(0, start);
+                while (realStart < end && Character.isWhitespace(fulltext.charAt(realStart)))
+                    realStart++;
+                int realEnd = Math.min(end, fulltext.length());
+                while (realEnd > realStart && Character.isWhitespace(fulltext.charAt(realEnd - 1)))
+                    realEnd--;
+                if (realStart == realEnd) {
+                    FileLog.e("ReplyQuote: message is full of whitespace");
+                    return false;
+                }
+                text = message.messageOwner.message.substring(realStart, realEnd);
+                if (entities != null) {
+                    entities.clear();
+                }
+                if (message.messageOwner.entities != null && !message.messageOwner.entities.isEmpty()) {
+                    for (int i = 0; i < message.messageOwner.entities.size(); ++i) {
+                        TLRPC.MessageEntity entity = message.messageOwner.entities.get(i);
+                        if (!AndroidUtilities.intersect1d(realStart, realEnd, entity.offset, entity.offset + entity.length)) {
+                            continue;
+                        }
+
+                        TLRPC.MessageEntity newEntity;
+                        if (entity instanceof TLRPC.TL_messageEntityBold) {
+                            newEntity = new TLRPC.TL_messageEntityBold();
+                        } else if (entity instanceof TLRPC.TL_messageEntityItalic) {
+                            newEntity = new TLRPC.TL_messageEntityItalic();
+                        } else if (entity instanceof TLRPC.TL_messageEntityUnderline) {
+                            newEntity = new TLRPC.TL_messageEntityUnderline();
+                        } else if (entity instanceof TLRPC.TL_messageEntityStrike) {
+                            newEntity = new TLRPC.TL_messageEntityStrike();
+                        } else if (entity instanceof TLRPC.TL_messageEntitySpoiler) {
+                            newEntity = new TLRPC.TL_messageEntitySpoiler();
+                        } else if (entity instanceof TLRPC.TL_messageEntityCustomEmoji) {
+                            newEntity = new TLRPC.TL_messageEntityCustomEmoji();
+                            ((TLRPC.TL_messageEntityCustomEmoji) newEntity).document_id = ((TLRPC.TL_messageEntityCustomEmoji) entity).document_id;
+                            ((TLRPC.TL_messageEntityCustomEmoji) newEntity).document = ((TLRPC.TL_messageEntityCustomEmoji) entity).document;
+                        } else {
+                            continue;
+                        }
+
+                        int entityStart = entity.offset - realStart;
+                        int entityEnd = entity.offset + entity.length - realStart;
+                        if (entityStart < 0 && entityEnd < 0 || entityStart > realEnd && entityEnd > realEnd) {
+                            continue;
+                        }
+
+                        newEntity.offset = Math.max(0, entityStart);
+                        newEntity.length = Math.min(entityEnd, realEnd - realStart) - newEntity.offset;
+
+                        if (entities == null) {
+                            entities = new ArrayList<>();
+                        }
+                        entities.add(newEntity);
+                    }
+                }
+
+                offset = realStart;
+                length = realEnd - realStart;
+                return true;
+            }
+        }
+
+        // returns whether quote alert should be shown
+        public boolean checkEdit(MessageObject message) {
+            if (message == null || message.messageOwner == null || message.messageOwner.message == null) {
+                FileLog.e("ReplyQuote.checkEdit: message is null");
+                return outdated = false;
+            }
+            if (end < start || end > message.messageOwner.message.length() || start > message.messageOwner.message.length() || start < 0 || end < 0) {
+                FileLog.e("ReplyQuote.checkEdit: start/end are invalid (" + start + ", " + end + ", len=" + message.messageOwner.message.length() + ")");
+                return outdated = false;
+            }
+            String newText = message.messageOwner.message.substring(start, end);
+            if (TextUtils.equals(text, newText)) {
+                this.message = message;
+                update(); // maybe some entities changed
+                return outdated = false;
+            }
+            int newStart = message.messageOwner.message.indexOf(text);
+            if (newStart >= 0) {
+                this.message = message;
+                end = end - start + newStart;
+                start = newStart;
+                update();
+                return outdated = false;
+            }
+            this.message = message;
+            start = 0;
+            end = message.messageOwner.message.length();
+            update();
+            return outdated = true;
+        }
+
+        public String getText() {
+            return text;
+        }
+
+        public boolean isValid() {
+            if (todo) {
+                return task != null;
+            } else {
+                return !TextUtils.isEmpty(text);
+            }
+        }
+
+        public ArrayList<TLRPC.MessageEntity> getEntities() {
+            return entities;
+        }
+
+        public boolean limited() {
+            return text != null && message != null && text.length() > DEFAULT_QUOTE_LENGTH_MAX;
         }
     }
 
@@ -22418,7 +22678,7 @@ public class ChatActivity extends BaseFragment implements NotificationCenter.Not
         boolean chatWithAdminChannel = preferences.getBoolean("dialog_bar_chat_with_channel" + did, false);
         int chatWithAdminDate = preferences.getInt("dialog_bar_chat_with_date" + did, 0);
         boolean showAddMembersToGroup = preferences.getBoolean("dialog_bar_invite" + did, false);
-        TLRPC.EmojiStatus showEmojiStatusReport = currentUser != null && (showReport || showBlock) && (currentUser.emoji_status instanceof TLRPC.TL_emojiStatus || currentUser.emoji_status instanceof TLRPC.TL_emojiStatusUntil && ((TLRPC.TL_emojiStatusUntil) currentUser.emoji_status).until > (int) (System.currentTimeMillis() / 1000)) ? currentUser.emoji_status : null;
+        TLRPC.EmojiStatus showEmojiStatusReport = currentUser != null && (showReport || showBlock) && (currentUser.emoji_status instanceof TLRPC.TL_emojiStatus || currentUser.emoji_status instanceof TLRPC.TL_emojiStatus && ((TLRPC.TL_emojiStatus) currentUser.emoji_status).until > (int) (System.currentTimeMillis() / 1000)) ? currentUser.emoji_status : null;
         boolean showRestartTopic = !isInPreviewMode() && forumTopic != null && forumTopic.closed && !forumTopic.hidden && ChatObject.canManageTopic(currentAccount, currentChat, forumTopic);
         boolean showTranslate = (
             getUserConfig().isPremium() ?
@@ -22648,8 +22908,8 @@ public class ChatActivity extends BaseFragment implements NotificationCenter.Not
             Long docid = null;
             if (currentUser.emoji_status instanceof TLRPC.TL_emojiStatus) {
                 docid = ((TLRPC.TL_emojiStatus) currentUser.emoji_status).document_id;
-            } else if (currentUser.emoji_status instanceof TLRPC.TL_emojiStatusUntil && ((TLRPC.TL_emojiStatusUntil) currentUser.emoji_status).until > (int) (System.currentTimeMillis() / 1000)) {
-                docid = ((TLRPC.TL_emojiStatusUntil) currentUser.emoji_status).document_id;
+            } else if (currentUser.emoji_status instanceof TLRPC.TL_emojiStatus && ((TLRPC.TL_emojiStatus) currentUser.emoji_status).until > (int) (System.currentTimeMillis() / 1000)) {
+                docid = ((TLRPC.TL_emojiStatus) currentUser.emoji_status).document_id;
             }
             if (docid != null) {
                 AnimatedEmojiSpan span = new AnimatedEmojiSpan(docid, emojiStatusSpamHint.getPaint().getFontMetricsInt());
@@ -33312,5 +33572,14 @@ public class ChatActivity extends BaseFragment implements NotificationCenter.Not
         }
 
         forwardMessages(messages, false, false, true, 0);
+    }
+
+    public void setHighlightQuote(int id, String quote, int quote_offset) {
+        highlightMessageId = id;
+        highlightMessageQuoteFirst = true;
+        highlightMessageQuoteFirstTime = 0;
+        highlightMessageQuote = quote;
+        highlightMessageQuoteOffset = quote_offset;
+        showNoQuoteAlert = true;
     }
 }

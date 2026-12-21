@@ -1180,9 +1180,9 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                 if (documentId == null) {
                     emojiStatus = new TLRPC.TL_emojiStatusEmpty();
                 } else if (until != null) {
-                    emojiStatus = new TLRPC.TL_emojiStatusUntil();
-                    ((TLRPC.TL_emojiStatusUntil) emojiStatus).document_id = documentId;
-                    ((TLRPC.TL_emojiStatusUntil) emojiStatus).until = until;
+                    emojiStatus = new TLRPC.TL_emojiStatus();
+                    ((TLRPC.TL_emojiStatus) emojiStatus).document_id = documentId;
+                    ((TLRPC.TL_emojiStatus) emojiStatus).until = until;
                 } else {
                     emojiStatus = new TLRPC.TL_emojiStatus();
                     ((TLRPC.TL_emojiStatus) emojiStatus).document_id = documentId;
@@ -1202,7 +1202,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                         } else if (child instanceof DrawerActionCell && drawerLayoutAdapter.getId(sideMenu.getChildAdapterPosition(child)) == 15) {
                             boolean hasStatus =
                                     user.emoji_status instanceof TLRPC.TL_emojiStatus ||
-                                            user.emoji_status instanceof TLRPC.TL_emojiStatusUntil && ((TLRPC.TL_emojiStatusUntil) user.emoji_status).until > (int) (System.currentTimeMillis() / 1000);
+                                            user.emoji_status instanceof TLRPC.TL_emojiStatus && ((TLRPC.TL_emojiStatus) user.emoji_status).until > (int) (System.currentTimeMillis() / 1000);
                             ((DrawerActionCell) child).updateText(
                                     hasStatus ?
                                             LocaleController.getString("ChangeEmojiStatus", R.string.ChangeEmojiStatus) :
@@ -1222,8 +1222,8 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                 }
             }
         };
-        if (user != null && user.emoji_status instanceof TLRPC.TL_emojiStatusUntil && ((TLRPC.TL_emojiStatusUntil) user.emoji_status).until > (int) (System.currentTimeMillis() / 1000)) {
-            popupLayout.setExpireDateHint(((TLRPC.TL_emojiStatusUntil) user.emoji_status).until);
+        if (user != null && user.emoji_status instanceof TLRPC.TL_emojiStatus && ((TLRPC.TL_emojiStatus) user.emoji_status).until > (int) (System.currentTimeMillis() / 1000)) {
+            popupLayout.setExpireDateHint(((TLRPC.TL_emojiStatus) user.emoji_status).until);
         }
         popupLayout.setSelected(scrimDrawable != null && scrimDrawable.getDrawable() instanceof AnimatedEmojiDrawable ? ((AnimatedEmojiDrawable) scrimDrawable.getDrawable()).getDocumentId() : null);
         popupLayout.setSaveState(2);
