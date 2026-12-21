@@ -8431,7 +8431,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
 
     private void checkMigrateTo(TLRPC.TL_auth_loginTokenMigrateTo response) {
         getNotificationCenter().removeObserver(this, NotificationCenter.updateLoginToken);
-        ConnectionsManager.native_moveToDatacenter(currentAccount, response.dc_id);
+        ConnectionsManager.native_moveDatacenter(currentAccount, response.dc_id);
         exportLoginTokenProgress.show();
         TLRPC.TL_auth_importLoginToken request = new TLRPC.TL_auth_importLoginToken();
         request.token = response.token;
