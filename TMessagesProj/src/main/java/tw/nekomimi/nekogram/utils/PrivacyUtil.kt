@@ -158,7 +158,7 @@ object PrivacyUtil {
 
         ConnectionsManager.getInstance(account).sendRequest(TL_account.getPassword(), { response, _ ->
 
-            if (response is TL_account.password) {
+            if (response is TL_account.Password) {
 
                 if (!response.has_password) {
 
@@ -230,7 +230,7 @@ object PrivacyUtil {
 
     }
 
-    private fun show2faAlert(ctx: Context, account: Int, password: TL_account.password) {
+    private fun show2faAlert(ctx: Context, account: Int, password: TL_account.Password) {
 
         val builder = AlertDialog.Builder(ctx)
 
