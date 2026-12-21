@@ -2,6 +2,11 @@ plugins {
     id 'com.android.library'
 }
 
+repositories {
+    google()
+    mavenCentral()
+}
+
 def targetAbi = ""
 if (!gradle.startParameter.taskNames.isEmpty()) {
     if (gradle.startParameter.taskNames.size == 1) {
