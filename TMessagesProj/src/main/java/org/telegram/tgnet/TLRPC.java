@@ -2913,6 +2913,7 @@ public class TLRPC {
     public static class PollAnswer extends TLObject {
         public TL_textWithEntities text = new TL_textWithEntities();
         public byte[] option;
+        public String translatedText; //custom
 
         public static PollAnswer TLdeserialize(InputSerializedData stream, int constructor, boolean exception) {
             PollAnswer result = null;
@@ -37093,6 +37094,7 @@ public class TLRPC {
         public ArrayList<PollAnswer> answers = new ArrayList<>();
         public int close_period;
         public int close_date;
+        public String translatedQuestion; //custom
 
         public static Poll TLdeserialize(InputSerializedData stream, int constructor, boolean exception) {
             Poll result = null;
@@ -61671,6 +61673,8 @@ public class TLRPC {
         public String originalLanguage; //custom
         public String translatedToLanguage; //custom
         public TL_textWithEntities translatedText; //custom
+        public boolean translated; //custom
+        public String translatedMessage; //custom
         public TL_textWithEntities translatedVoiceTranscription; //custom
         public TranslateController.PollText translatedPoll; //custom
         public TL_stories.StoryItem replyStory; //custom
