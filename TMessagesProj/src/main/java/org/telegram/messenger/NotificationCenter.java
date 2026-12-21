@@ -370,10 +370,7 @@ public class NotificationCenter {
     public static final int appUpdateLoading = totalEvents++;
     public static final int billingConfirmPurchaseError = totalEvents++;
     public static final int activityPermissionsGranted = totalEvents++;
-    public static final int topicsDidLoaded = totalEvents++;
     public static final int chatSwitchedForum = totalEvents++;
-    public static final int didUpdateGlobalAutoDeleteTimer = totalEvents++;
-    public static final int onDatabaseReset = totalEvents++;
     public static final int wallpaperSettedToUser = totalEvents++;
     public static final int storiesUpdated = totalEvents++;
     public static final int storyDeleted = totalEvents++;

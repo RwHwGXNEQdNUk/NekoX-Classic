@@ -258,7 +258,7 @@ public class Browser {
                     };
 
                     Uri finalUri = uri;
-                    TLRPC.TL_messages_getWebPagePreview req = new TLRPC.TL_messages_getWebPagePreview();
+                    org.telegram.tgnet.tl.TL_account.getWebPagePreview req = new org.telegram.tgnet.tl.TL_account.getWebPagePreview();
                     req.message = uri.toString();
                     final int reqId = ConnectionsManager.getInstance(UserConfig.selectedAccount).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
                         if (inCaseLoading != null) {
@@ -271,8 +271,8 @@ public class Browser {
                         }
 
                         boolean ok = false;
-                        if (response instanceof TLRPC.TL_messageMediaWebPage) {
-                            TLRPC.TL_messageMediaWebPage webPage = (TLRPC.TL_messageMediaWebPage) response;
+                        if (response instanceof org.telegram.tgnet.tl.TL_account.webPagePreview && ((org.telegram.tgnet.tl.TL_account.webPagePreview) response).media instanceof TLRPC.TL_messageMediaWebPage) {
+                            TLRPC.TL_messageMediaWebPage webPage = (TLRPC.TL_messageMediaWebPage) ((org.telegram.tgnet.tl.TL_account.webPagePreview) response).media;
                             if (webPage.webpage instanceof TLRPC.TL_webPage && webPage.webpage.cached_page != null) {
                                 NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.openArticle, webPage.webpage, finalUri.toString());
                                 ok = true;

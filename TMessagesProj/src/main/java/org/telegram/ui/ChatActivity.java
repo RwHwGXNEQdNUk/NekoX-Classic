@@ -11133,7 +11133,7 @@ public class ChatActivity extends BaseFragment implements NotificationCenter.Not
                 return;
             }
 
-            final TLRPC.TL_messages_getWebPagePreview req = new TLRPC.TL_messages_getWebPagePreview();
+            final org.telegram.tgnet.tl.TL_account.getWebPagePreview req = new org.telegram.tgnet.tl.TL_account.getWebPagePreview();
             if (textToCheck instanceof String) {
                 req.message = (String) textToCheck;
             } else {
@@ -11142,8 +11142,8 @@ public class ChatActivity extends BaseFragment implements NotificationCenter.Not
             linkSearchRequestId = getConnectionsManager().sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
                 linkSearchRequestId = 0;
                 if (error == null) {
-                    if (response instanceof TLRPC.TL_messageMediaWebPage) {
-                        foundWebPage = ((TLRPC.TL_messageMediaWebPage) response).webpage;
+                    if (response instanceof org.telegram.tgnet.tl.TL_account.webPagePreview && ((org.telegram.tgnet.tl.TL_account.webPagePreview) response).media instanceof TLRPC.TL_messageMediaWebPage) {
+                        foundWebPage = ((TLRPC.TL_messageMediaWebPage) ((org.telegram.tgnet.tl.TL_account.webPagePreview) response).media).webpage;
                         if (foundWebPage instanceof TLRPC.TL_webPage || foundWebPage instanceof TLRPC.TL_webPagePending) {
                             if (foundWebPage instanceof TLRPC.TL_webPagePending) {
                                 pendingLinkSearchString = req.message;
@@ -26808,8 +26808,7 @@ public class ChatActivity extends BaseFragment implements NotificationCenter.Not
                     req.channel = MessagesController.getInputChannel(replyOriginalChat);
                 } else {
                     req.id = selectedObject.getId();
-                    req.channel = MessagesController.getInputChannel(currentChat);
-                    req.thread = isReplyChatComment() || isTopic;
+                                req.thread = isReplyChatComment() || isTopic;
                 }
                 getConnectionsManager().sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
                     if (response != null) {
@@ -28625,7 +28624,7 @@ public class ChatActivity extends BaseFragment implements NotificationCenter.Not
             return;
         }
         object.viewsReloaded = true;
-        TLRPC.TL_channels_viewSponsoredMessage req = new TLRPC.TL_channels_viewSponsoredMessage();
+        TLRPC.TL_messages_viewSponsoredMessage req = new TLRPC.TL_messages_viewSponsoredMessage();
         req.channel = MessagesController.getInputChannel(currentChat);
         req.random_id = object.sponsoredId;
         getConnectionsManager().sendRequest(req, (response, error) -> {

@@ -16,6 +16,17 @@ public class ThemeColors {
     public static int[] createDefaultColors() {
         int[] defaultColors = new int[Theme.colorsCount];
 
+        defaultColors[key_dialogTextRed] = 0xffcd5a5a;
+        defaultColors[key_dialogRedIcon] = 0xffe14d4d;
+        defaultColors[key_windowBackgroundWhiteRedText] = 0xffcd5a5a;
+        defaultColors[key_windowBackgroundWhiteRedText2] = 0xffdb5151;
+        defaultColors[key_windowBackgroundWhiteRedText3] = 0xffd24949;
+        defaultColors[key_windowBackgroundWhiteRedText4] = 0xffcf3030;
+        defaultColors[key_windowBackgroundWhiteRedText5] = 0xffed3939;
+        defaultColors[key_chat_inRedCall] = 0xffff4848;
+        defaultColors[key_chat_reportSpam] = 0xffcf5957;
+        defaultColors[key_premiumStartGradient1] = 0xffffffff;
+        defaultColors[key_premiumStartGradient2] = 0xffe3ecfa;
         defaultColors[key_wallpaperFileOffset] = 0;
         defaultColors[key_dialogBackground] = 0xffffffff;
         defaultColors[key_dialogBackgroundGray] = 0xfff0f0f0;
@@ -1587,6 +1598,15 @@ public class ThemeColors {
         colorKeysMap.put(key_share_linkBackground, "share_linkBackground");
         colorKeysMap.put(key_glass_defaultIcon, "glass_defaultIcon");
         colorKeysMap.put(key_glass_defaultText, "glass_defaultText");
+        colorKeysMap.put(key_dialogTextRed, "dialogTextRed");
+        colorKeysMap.put(key_dialogRedIcon, "dialogRedIcon");
+        colorKeysMap.put(key_windowBackgroundWhiteRedText, "windowBackgroundWhiteRedText");
+        colorKeysMap.put(key_windowBackgroundWhiteRedText2, "windowBackgroundWhiteRedText2");
+        colorKeysMap.put(key_windowBackgroundWhiteRedText3, "windowBackgroundWhiteRedText3");
+        colorKeysMap.put(key_windowBackgroundWhiteRedText4, "windowBackgroundWhiteRedText4");
+        colorKeysMap.put(key_windowBackgroundWhiteRedText5, "windowBackgroundWhiteRedText5");
+        colorKeysMap.put(key_chat_inRedCall, "chat_inUpCall");
+        colorKeysMap.put(key_chat_reportSpam, "chat_reportSpam");
 
         return colorKeysMap;
     }

@@ -4770,7 +4770,7 @@ public class MessagesController extends BaseController implements NotificationCe
         TLRPC.Chat chat = getChat(chatId);
         if (ChatObject.isChannel(chat)) {
             TLRPC.TL_channels_getFullChannel req = new TLRPC.TL_channels_getFullChannel();
-            req.channel = getInputChannel(chat);
+            req.peer = getInputPeer(dialogId);
             request = req;
             loadChannelAdmins(chatId, !loaded);
         } else {
@@ -4977,7 +4977,7 @@ public class MessagesController extends BaseController implements NotificationCe
         }
         if (ChatObject.isChannel(chat)) {
             TLRPC.TL_channels_getMessages req = new TLRPC.TL_channels_getMessages();
-            req.channel = getInputChannel(chat);
+            req.peer = getInputPeer(dialogId);
             req.id = result;
             request = req;
         } else {
@@ -5549,7 +5549,7 @@ public class MessagesController extends BaseController implements NotificationCe
         TLRPC.Chat chat = getChat(chatId);
         if (ChatObject.isChannel(chat)) {
             TLRPC.TL_channels_editAdmin req = new TLRPC.TL_channels_editAdmin();
-            req.channel = getInputChannel(chat);
+            req.peer = getInputPeer(dialogId);
             req.user_id = getInputUser(user);
             req.admin_rights = rights;
             req.rank = rank;
@@ -8077,7 +8077,7 @@ public class MessagesController extends BaseController implements NotificationCe
                 map.put(url, arrayList);
             }
             arrayList.addAll(messages);
-            TLRPC.TL_messages_getWebPagePreview req = new TLRPC.TL_messages_getWebPagePreview();
+            org.telegram.tgnet.tl.TL_account.getWebPagePreview req = new org.telegram.tgnet.tl.TL_account.getWebPagePreview();
             req.message = url;
             getConnectionsManager().sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
                 ArrayList<MessageObject> arrayList1 = map.remove(url);
@@ -8085,13 +8085,21 @@ public class MessagesController extends BaseController implements NotificationCe
                     return;
                 }
                 TLRPC.TL_messages_messages messagesRes = new TLRPC.TL_messages_messages();
-                if (!(response instanceof TLRPC.TL_messageMediaWebPage)) {
+                TLRPC.TL_messageMediaWebPage media = null;
+                if (response instanceof org.telegram.tgnet.tl.TL_account.webPagePreview) {
+                    final org.telegram.tgnet.tl.TL_account.webPagePreview preview = (org.telegram.tgnet.tl.TL_account.webPagePreview) response;
+                    putUsers(preview.users, false);
+                    putChats(preview.chats, false);
+                    if (preview.media instanceof TLRPC.TL_messageMediaWebPage) {
+                        media = (TLRPC.TL_messageMediaWebPage) preview.media;
+                    }
+                }
+                if (media == null) {
                     for (int a = 0; a < arrayList1.size(); a++) {
                         arrayList1.get(a).messageOwner.media.webpage = new TLRPC.TL_webPageEmpty();
                         messagesRes.messages.add(arrayList1.get(a).messageOwner);
                     }
                 } else {
-                    TLRPC.TL_messageMediaWebPage media = (TLRPC.TL_messageMediaWebPage) response;
                     if (media.webpage instanceof TLRPC.TL_webPage || media.webpage instanceof TLRPC.TL_webPageEmpty) {
                         for (int a = 0; a < arrayList1.size(); a++) {
                             arrayList1.get(a).messageOwner.media.webpage = media.webpage;
@@ -10921,7 +10929,7 @@ public class MessagesController extends BaseController implements NotificationCe
 
     public void convertToGigaGroup(final Context context, TLRPC.Chat chat, BaseFragment fragment, MessagesStorage.BooleanCallback convertRunnable) {
         TLRPC.TL_channels_convertToGigagroup req = new TLRPC.TL_channels_convertToGigagroup();
-        req.channel = getInputChannel(chat);
+        req.peer = getInputPeer(dialogId);
         AlertDialog progressDialog = context != null ? new AlertDialog(context, AlertDialog.ALERT_TYPE_SPINNER) : null;
         int reqId = getConnectionsManager().sendRequest(req, (response, error) -> {
             if (error == null) {
@@ -16395,9 +16403,9 @@ public class MessagesController extends BaseController implements NotificationCe
                         }
                     });
                 } else {
-                    TLRPC.TL_channels_getForumTopicsByID req = new TLRPC.TL_channels_getForumTopicsByID();
+                    org.telegram.tgnet.tl.TL_forum.TL_messages_getForumTopicsByID req = new org.telegram.tgnet.tl.TL_forum.TL_messages_getForumTopicsByID();
                     req.topics.add(topicId);
-                    req.channel = getMessagesController().getInputChannel(-dialogId);
+                    req.peer = getMessagesController().getInputPeer(-dialogId);
                     ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> {
                         if (response != null) {
                             TLRPC.TL_messages_forumTopics topics = (TLRPC.TL_messages_forumTopics) response;
@@ -16506,8 +16514,8 @@ public class MessagesController extends BaseController implements NotificationCe
         info.loading = true;
         sponsoredMessages.put(dialogId, info);
         SponsoredMessagesInfo infoFinal = info;
-        TLRPC.TL_channels_getSponsoredMessages req = new TLRPC.TL_channels_getSponsoredMessages();
-        req.channel = getInputChannel(chat);
+        TLRPC.TL_messages_getSponsoredMessages req = new TLRPC.TL_messages_getSponsoredMessages();
+        req.peer = getInputPeer(dialogId);
         getConnectionsManager().sendRequest(req, (response, error) -> {
             ArrayList<MessageObject> result;
             Integer posts_between;

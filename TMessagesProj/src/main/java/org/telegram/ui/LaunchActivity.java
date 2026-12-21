@@ -3245,8 +3245,8 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                 }
                 if (!arrayList.isEmpty() || chat.forum && threadId != null && threadId == 1) {
                     if (chat.forum) {
-                        TLRPC.TL_channels_getForumTopicsByID getForumTopicsByID = new TLRPC.TL_channels_getForumTopicsByID();
-                        getForumTopicsByID.channel = MessagesController.getInstance(currentAccount).getInputChannel(chat.id);
+                        org.telegram.tgnet.tl.TL_forum.TL_messages_getForumTopicsByID getForumTopicsByID = new org.telegram.tgnet.tl.TL_forum.TL_messages_getForumTopicsByID();
+                        getForumTopicsByID.peer = MessagesController.getInstance(currentAccount).getInputPeer(chat.id);
                         getForumTopicsByID.topics.add(threadId);
                         ConnectionsManager.getInstance(currentAccount).sendRequest(getForumTopicsByID, (response2, error2) -> AndroidUtilities.runOnUIThread(() -> {
                             if (error2 == null) {
