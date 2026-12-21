@@ -98,6 +98,8 @@ import tw.nekomimi.nekogram.ui.PinnedStickerHelper;
 
 @SuppressWarnings("unchecked")
 public class MediaDataController extends BaseController {
+    public static final int MAX_STYLE_RUNS_COUNT = 1000;
+    public static final int MAX_LINKS_COUNT = 250;
     public final static String ATTACH_MENU_BOT_ANIMATED_ICON_KEY = "android_animated",
             ATTACH_MENU_BOT_STATIC_ICON_KEY = "default_static",
             ATTACH_MENU_BOT_PLACEHOLDER_STATIC_KEY = "placeholder_static",

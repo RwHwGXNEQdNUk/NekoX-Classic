@@ -61,6 +61,10 @@ import tw.nekomimi.nekogram.NekoConfig;
 import tw.nekomimi.nekogram.transtale.TranslateDb;
 
 public class MessagesStorage extends BaseController {
+    public static final int FORUM_TYPE_CHAT = 1;
+    public static final int FORUM_TYPE_CHAT_TABS = 1 << 1;
+    public static final int FORUM_TYPE_DIRECT = 1 << 2;
+    public static final int FORUM_TYPE_BOT = 1 << 3;
 
     private DispatchQueue storageQueue;
     private SQLiteDatabase database;

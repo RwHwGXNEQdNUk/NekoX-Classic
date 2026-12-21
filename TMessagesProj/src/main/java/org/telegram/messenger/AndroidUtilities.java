@@ -5330,6 +5330,36 @@ public class AndroidUtilities {
         public void run(int color);
     }
 
+    public static void setNavigationBarColor(Dialog dialog, int color) {
+        if (dialog != null && dialog.getWindow() != null) {
+            setNavigationBarColor(dialog.getWindow(), color);
+        }
+    }
+
+    public static void setNavigationBarColor(Dialog dialog, int color, boolean animated) {
+        if (dialog != null && dialog.getWindow() != null) {
+            setNavigationBarColor(dialog.getWindow(), color, animated);
+        }
+    }
+
+    public static void setNavigationBarColor(Dialog dialog, int color, boolean animated, IntColorCallback onUpdate) {
+        if (dialog != null && dialog.getWindow() != null) {
+            setNavigationBarColor(dialog.getWindow(), color, animated, onUpdate);
+        }
+    }
+
+    public static void setNavigationBarColor(Activity activity, int color) {
+        if (activity != null && activity.getWindow() != null) {
+            setNavigationBarColor(activity.getWindow(), color);
+        }
+    }
+
+    public static void setNavigationBarColor(Activity activity, int color, boolean animated) {
+        if (activity != null && activity.getWindow() != null) {
+            setNavigationBarColor(activity.getWindow(), color, animated);
+        }
+    }
+
     public static void setNavigationBarColor(Window window, int color) {
         setNavigationBarColor(window, color, true);
     }
@@ -6090,5 +6120,44 @@ public class AndroidUtilities {
             FileLog.e(e);
         }
         return new Pair<>(0, 0);
+    }
+
+    public static boolean addLinksSafe(Spannable text, int mask, boolean internalOnly, boolean removeOldReplacements) {
+        if (text == null)
+            return false;
+        SpannableStringBuilder newText = new SpannableStringBuilder(text);
+        boolean success = doSafe(() -> addLinks(newText, mask, internalOnly, removeOldReplacements));
+        if (success) {
+            URLSpan[] oldSpans = text.getSpans(0, text.length(), URLSpan.class);
+            for (int i = 0; i < oldSpans.length; ++i) {
+                text.removeSpan(oldSpans[i]);
+            }
+            URLSpan[] newSpans = newText.getSpans(0, newText.length(), URLSpan.class);
+            for (int i = 0; i < newSpans.length; ++i) {
+                text.setSpan(newSpans[i], newText.getSpanStart(newSpans[i]), newText.getSpanEnd(newSpans[i]), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+        }
+        return success;
+    }
+
+    public static int getPhotoSize(boolean highQuality) {
+        if (highQuality) {
+            if (highQualityPhotoSize == null) {
+                highQualityPhotoSize = 2560;
+            }
+            return highQualityPhotoSize;
+        } else {
+            if (photoSize == null) {
+                photoSize = 1280;
+            }
+            return photoSize;
+        }
+    }
+
+    public static boolean isActivityRunning(Activity activity) {
+        if (activity == null) {
+            return false;
+        }
+        return !activity.isDestroyed() && !activity.isFinishing();
     }
 }

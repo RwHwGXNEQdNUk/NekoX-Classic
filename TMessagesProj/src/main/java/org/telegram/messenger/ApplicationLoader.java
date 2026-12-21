@@ -641,4 +641,8 @@ public class ApplicationLoader extends Application {
     public static void logDualCamera(boolean success, boolean vendor) {
     }
 
+
+    public TLRPC.Update parseTLUpdate(int constructor) {
+        return null;
+    }
 }

@@ -898,4 +898,10 @@ public class Emoji {
         return sb.toString();
     }
 
+
+    public static boolean endsWithRightArrow(CharSequence code) {
+        return code != null && code.length() > 2 &&
+            code.charAt(code.length() - 2) == '‍' &&
+            code.charAt(code.length() - 1) == '➡';
+    }
 }
