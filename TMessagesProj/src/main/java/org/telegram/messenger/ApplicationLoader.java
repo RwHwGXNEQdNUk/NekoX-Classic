@@ -173,7 +173,7 @@ public class ApplicationLoader extends Application {
             return new File(info.dataDir);
         } catch (Exception ignored) {
         }
-        return new File("/data/data/" + BuildConfig.APPLICATION_ID + "/");
+        return new File("/data/data/" + applicationContext.getPackageName() + "/");
     }
 
     public static File getFilesDirFixed() {
