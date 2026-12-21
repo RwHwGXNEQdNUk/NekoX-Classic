@@ -1,0 +1,3 @@
+[submodule "v2ray"]
+	path = v2ray
+	url = https://github.com/nekohasekai/AndroidLibV2rayLite

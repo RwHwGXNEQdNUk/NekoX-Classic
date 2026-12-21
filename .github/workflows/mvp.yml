@@ -48,6 +48,24 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ninja-build nasm yasm gperf pkg-config golang-go
 
+      - uses: actions/setup-go@v2
+        with:
+          go-version: 1.16
+
+      - name: Build libv2ray AAR
+        run: |
+          git submodule update --init v2ray
+          export PATH="$PATH:$(go env GOPATH)/bin"
+          export GO111MODULE=on
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/21.4.7075529"
+          cd v2ray
+          go mod download -x
+          go get -v golang.org/x/mobile/cmd/...
+          gomobile init
+          gomobile bind -v -ldflags='-s -w' .
+          mkdir -p ../TMessagesProj/libs
+          cp libv2ray.aar ../TMessagesProj/libs/
+
       - name: Build afat release
         run: ./gradlew :TMessagesProj_App:assembleAfatRelease --no-daemon --stacktrace
 
