@@ -218,6 +218,8 @@ import static com.v2ray.ang.V2RayConfig.WSS_PROTOCOL;
 import static com.v2ray.ang.V2RayConfig.WS_PROTOCOL;
 
 public class AndroidUtilities {
+    public static float screenRefreshRate = 60f;
+    public static float screenRefreshTime = 1000f / 60f;
     public final static int LIGHT_STATUS_BAR_OVERLAY = 0x0f000000, DARK_STATUS_BAR_OVERLAY = 0x33000000;
 
     public final static int REPLACING_TAG_TYPE_LINK = 0;
@@ -5982,5 +5984,21 @@ public class AndroidUtilities {
             }
         }
         return null;
+    }
+
+    public static void getViewPositionInParent(View view, ViewGroup parent, float[] pointPosition) {
+        pointPosition[0] = 0;
+        pointPosition[1] = 0;
+        if (view == null || parent == null) {
+            return;
+        }
+        View currentView = view;
+        while (currentView != parent) {
+            if (!(currentView.getParent() instanceof androidx.viewpager.widget.ViewPager)) {
+                pointPosition[0] += currentView.getX();
+                pointPosition[1] += currentView.getY();
+            }
+            currentView = (View) currentView.getParent();
+        }
     }
 }

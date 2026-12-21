@@ -1612,4 +1612,17 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
 //            }
         }
     }
+
+    public static CharSequence applyNewSpan(String str) {
+        return applyNewSpan(str, -1);
+    }
+
+    public static CharSequence applyNewSpan(String str, int fontSize) {
+        SpannableStringBuilder spannableStringBuilder = new SpannableStringBuilder(str);
+        spannableStringBuilder.append("  d");
+        FilterCreateActivity.NewSpan span = new FilterCreateActivity.NewSpan(false, fontSize);
+        span.setColor(Theme.getColor(Theme.key_premiumGradient1));
+        spannableStringBuilder.setSpan(span, spannableStringBuilder.length() - 1, spannableStringBuilder.length(), 0);
+        return spannableStringBuilder;
+    }
 }

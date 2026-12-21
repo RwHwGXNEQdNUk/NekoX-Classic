@@ -19071,4 +19071,19 @@ public class MessagesController extends BaseController implements NotificationCe
         }
         return null;
     }
+
+    public org.telegram.ui.Stories.StoriesController storiesController;
+
+    public org.telegram.ui.Stories.StoriesController getStoriesController() {
+        if (storiesController != null) {
+            return storiesController;
+        }
+        synchronized (lockObjects[currentAccount]) {
+            if (storiesController != null) {
+                return storiesController;
+            }
+            storiesController = new org.telegram.ui.Stories.StoriesController(currentAccount);
+        }
+        return storiesController;
+    }
 }
