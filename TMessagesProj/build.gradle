@@ -1,7 +1,11 @@
 import org.gradle.nativeplatform.platform.internal.DefaultNativePlatform
 
-def telegramAppId = System.getenv('TELEGRAM_APP_ID') ?: '4'
-def telegramAppHash = System.getenv('TELEGRAM_APP_HASH') ?: '014b35b6184100b085b0d0572f9b5103'
+def telegramAppId = System.getenv('TELEGRAM_APP_ID')
+def telegramAppHash = System.getenv('TELEGRAM_APP_HASH')
+if (!telegramAppId || !telegramAppHash) {
+    telegramAppId = '4'
+    telegramAppHash = '014b35b6184100b085b0d0572f9b5103'
+}
 
 apply plugin: 'com.android.library'
 apply plugin: 'kotlin-android'
