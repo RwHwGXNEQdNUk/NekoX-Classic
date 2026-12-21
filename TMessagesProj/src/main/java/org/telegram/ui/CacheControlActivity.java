@@ -238,6 +238,7 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
     long fragmentCreateTime;
 
     private boolean updateDatabaseSize;
+    public final static int TYPE_STORIES = 7;
     public final static int TYPE_PHOTOS = 0;
     public final static int TYPE_VIDEOS = 1;
     public final static int TYPE_DOCUMENTS = 2;
@@ -3001,7 +3002,7 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
 
         public int index;
         public long size;
-        String colorKey;
+        int colorKey;
         public boolean pad;
         boolean last;
 
@@ -3028,11 +3029,11 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
             super(viewType, true);
         }
 
-        public static ItemInner asCheckBox(CharSequence text, int index, long size, String colorKey) {
+        public static ItemInner asCheckBox(CharSequence text, int index, long size, int colorKey) {
             return asCheckBox(text, index, size, colorKey, false);
         }
 
-        public static ItemInner asCheckBox(CharSequence text, int index, long size, String colorKey, boolean last) {
+        public static ItemInner asCheckBox(CharSequence text, int index, long size, int colorKey, boolean last) {
             ItemInner item = new ItemInner(VIEW_TYPE_SECTION);
             item.index = index;
             item.headerName = text;

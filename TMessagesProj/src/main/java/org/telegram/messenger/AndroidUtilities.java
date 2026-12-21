@@ -13,6 +13,9 @@ import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import androidx.exifinterface.media.ExifInterface;
+import android.util.Pair;
+import android.app.Dialog;
 import android.app.KeyguardManager;
 import android.content.ContentResolver;
 import android.content.ContentUris;
@@ -218,7 +221,6 @@ import static com.v2ray.ang.V2RayConfig.WSS_PROTOCOL;
 import static com.v2ray.ang.V2RayConfig.WS_PROTOCOL;
 
 public class AndroidUtilities {
-    public static float screenRefreshRate = 60f;
     public static float screenRefreshTime = 1000f / 60f;
     public final static int LIGHT_STATUS_BAR_OVERLAY = 0x0f000000, DARK_STATUS_BAR_OVERLAY = 0x33000000;
 
@@ -533,7 +535,10 @@ public class AndroidUtilities {
                         super.updateDrawState(ds);
                         ds.setUnderlineText(type == REPLACING_TAG_TYPE_UNDERLINE);
                         if (colorKey != null) {
-                            ds.setColor(Theme.getColor(colorKey, resourcesProvider));
+                            int key = org.telegram.ui.ActionBar.ThemeColors.stringKeyToInt(colorKey);
+                            if (key >= 0) {
+                                ds.setColor(Theme.getColor(key, resourcesProvider));
+                            }
                         }
                         if (type == REPLACING_TAG_TYPE_LINKBOLD) {
                             ds.setTypeface(AndroidUtilities.bold());
@@ -593,7 +598,7 @@ public class AndroidUtilities {
                         super.updateDrawState(ds);
                         ds.setUnderlineText(type == REPLACING_TAG_TYPE_UNDERLINE);
                         if (colorKey >= 0) {
-                            // NekoX theme keys are strings; integer color keys are not supported in this branch
+                            ds.setColor(Theme.getColor(colorKey, resourcesProvider));
                         }
                         if (type == REPLACING_TAG_TYPE_LINKBOLD) {
                             ds.setTypeface(AndroidUtilities.bold());
@@ -4267,7 +4272,7 @@ public class AndroidUtilities {
                     @Override
                     public void run(long time) {
                         int c = count.getAndIncrement();
-                        String colorKey;
+                        int colorKey;
                         if (time != -1) {
                             info.stop();
                             cell.setTextAndValue(LocaleController.getString("Available", R.string.Available), LocaleController.formatString("Ping", R.string.Ping, time), true);
@@ -4387,7 +4392,7 @@ public class AndroidUtilities {
                     @Override
                     public void run(long time) {
                         int c = count.getAndIncrement();
-                        String colorKey;
+                        int colorKey;
                         if (time != -1) {
                             info.stop();
                             cell.setTextAndValue(LocaleController.getString("Available", R.string.Available), LocaleController.formatString("Ping", R.string.Ping, time), true);
@@ -4502,7 +4507,7 @@ public class AndroidUtilities {
                         @Override
                         public void run(long time) {
                             int c = count.getAndIncrement();
-                            String colorKey;
+                            int colorKey;
                             if (time != -1) {
                                 info.stop();
                                 cell.setTextAndValue(LocaleController.getString("Available", R.string.Available), LocaleController.formatString("Ping", R.string.Ping, time), true);
@@ -4630,7 +4635,7 @@ public class AndroidUtilities {
                     @Override
                     public void run(long time) {
                         int c = count.getAndIncrement();
-                        String colorKey;
+                        int colorKey;
                         if (time != -1) {
                             info.stop();
                             cell.setTextAndValue(LocaleController.getString("Available", R.string.Available), LocaleController.formatString("Ping", R.string.Ping, time), true);
@@ -4736,7 +4741,7 @@ public class AndroidUtilities {
                     @Override
                     public void run(long time) {
                         int c = count.getAndIncrement();
-                        String colorKey;
+                        int colorKey;
                         if (time != -1) {
                             info.stop();
                             cell.setTextAndValue(LocaleController.getString("Available", R.string.Available), LocaleController.formatString("Ping", R.string.Ping, time), true);
@@ -6000,5 +6005,90 @@ public class AndroidUtilities {
             }
             currentView = (View) currentView.getParent();
         }
+    }
+
+    public static void setLightNavigationBar(Dialog dialog, boolean enable) {
+        if (dialog != null) {
+            setLightNavigationBar(dialog.getWindow(), enable);
+        }
+    }
+
+    public static void setLightNavigationBar(Activity activity, boolean enable) {
+        if (activity != null) {
+            setLightNavigationBar(activity.getWindow(), enable);
+        }
+    }
+
+    public static boolean isSafeToShow(Context context) {
+        Activity activity = findActivity(context);
+        if (activity == null) return true;
+        return isActivityRunning(activity);
+    }
+
+    public static float getNavigationBarThirdButtonsFactor(int height) {
+        return MathUtils.clamp(((float) height - dp(24)) / dp(24), 0f, 1f);
+    }
+
+    public static Pair<Integer, Integer> getImageOrientation(InputStream is) {
+        try {
+            return getImageOrientation(new ExifInterface(is));
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
+        return new Pair<>(0, 0);
+    }
+
+    public static Pair<Integer, Integer> getImageOrientation(java.io.File file) {
+        try {
+            return getImageOrientation(new ExifInterface(file));
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
+        return new Pair<>(0, 0);
+    }
+
+    public static Pair<Integer, Integer> getImageOrientation(String path) {
+        try {
+            return getImageOrientation(new ExifInterface(path));
+        } catch (Exception ignore) {}
+        return new Pair<>(0, 0);
+    }
+
+    public static Pair<Integer, Integer> getImageOrientation(ExifInterface exif) {
+        try {
+            int orientation = 0, invert = 0;
+            final int exifvalue = exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
+            switch (exifvalue) {
+                case ExifInterface.ORIENTATION_NORMAL:
+                    break;
+                case ExifInterface.ORIENTATION_FLIP_HORIZONTAL:
+                    invert = 1;
+                    break;
+                case ExifInterface.ORIENTATION_ROTATE_180:
+                    orientation = 180;
+                    break;
+                case ExifInterface.ORIENTATION_FLIP_VERTICAL:
+                    invert = 2;
+                    break;
+                case ExifInterface.ORIENTATION_TRANSPOSE:
+                    invert = 2;
+                    orientation = 270;
+                    break;
+                case ExifInterface.ORIENTATION_ROTATE_90:
+                    orientation = 90;
+                    break;
+                case ExifInterface.ORIENTATION_TRANSVERSE:
+                    invert = 1;
+                    orientation = 270;
+                    break;
+                case ExifInterface.ORIENTATION_ROTATE_270:
+                    orientation = 270;
+                    break;
+            }
+            return new Pair<>(orientation, invert);
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
+        return new Pair<>(0, 0);
     }
 }

@@ -75,6 +75,8 @@ import org.telegram.ui.LaunchActivity;
 
 import java.util.ArrayList;
 import tw.nekomimi.nekogram.ui.BottomBuilder;
+import kotlin.Unit;
+import org.telegram.ui.Cells.HeaderCell;
 
 
 public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {

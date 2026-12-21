@@ -1,4 +1,10 @@
 package org.telegram.ui;
+import androidx.annotation.Nullable;
+import androidx.annotation.NonNull;
+import android.text.style.ReplacementSpan;
+import android.text.StaticLayout;
+import android.graphics.Typeface;
+import android.graphics.Canvas;
 
 import android.content.Context;
 import android.content.DialogInterface;
