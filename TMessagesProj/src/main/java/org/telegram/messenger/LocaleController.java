@@ -156,7 +156,7 @@ public class LocaleController {
         return formatterYear;
     }
 
-    private volatile FastDateFormat formatterYearMax;
+    public volatile FastDateFormat formatterYearMax;
     public FastDateFormat getFormatterYearMax() {
         if (formatterYearMax == null) {
             synchronized (this) {

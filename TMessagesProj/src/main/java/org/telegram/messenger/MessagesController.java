@@ -169,6 +169,9 @@ public class MessagesController extends BaseController implements NotificationCe
     public LongSparseIntArray blockePeers = new LongSparseIntArray();
     public int totalBlockedCount = -1;
     public boolean blockedEndReached;
+    public int largeQueueMaxActiveOperations = 2;
+    public int smallQueueMaxActiveOperations = 5;
+    public int todoItemsMax = 30;
 
     private LongSparseArray<ArrayList<Integer>> channelViewsToSend = new LongSparseArray<>();
     private LongSparseArray<SparseArray<MessageObject>> pollsToCheck = new LongSparseArray<>();
@@ -4075,6 +4078,23 @@ public class MessagesController extends BaseController implements NotificationCe
 
     public boolean isChatNoForwardsWithOverride(TLRPC.Chat chat) {
         return isChatNoForwards(chat) && !NekoXConfig.disableFlagSecure;
+    }
+
+    public String getPeerName(long dialogId) {
+        return getPeerName(dialogId, false);
+    }
+    public String getPeerName(long dialogId, boolean firstName) {
+        if (dialogId >= 0) {
+            TLRPC.User user = getUser(dialogId);
+            if (firstName) {
+                return AndroidUtilities.removeRTL(AndroidUtilities.removeDiacritics(UserObject.getFirstName(user, true)));
+            } else {
+                return AndroidUtilities.removeRTL(AndroidUtilities.removeDiacritics(UserObject.getUserName(user)));
+            }
+        } else {
+            TLRPC.Chat chat = getChat(-dialogId);
+            return AndroidUtilities.removeRTL(AndroidUtilities.removeDiacritics(chat == null ? "" : chat.title));
+        }
     }
 
     public TLRPC.User getUser(Long id) {

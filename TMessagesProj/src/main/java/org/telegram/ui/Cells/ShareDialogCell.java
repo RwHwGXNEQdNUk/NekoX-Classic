@@ -87,6 +87,7 @@ public class ShareDialogCell extends FrameLayout implements NotificationCenter.N
     public final Theme.ResourcesProvider resourcesProvider;
 
     public static final int TYPE_SHARE = 0;
+    public static final int TYPE_CALL = 1;
     public static final int TYPE_CREATE = 2;
 
     private final AnimatedFloat premiumBlockedT = new AnimatedFloat(this, 0, 350, CubicBezierInterpolator.EASE_OUT_QUINT);

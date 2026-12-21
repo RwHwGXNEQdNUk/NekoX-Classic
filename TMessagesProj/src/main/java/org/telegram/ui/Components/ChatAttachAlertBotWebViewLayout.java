@@ -986,7 +986,7 @@ public class ChatAttachAlertBotWebViewLayout extends ChatAttachAlert.AttachAlert
             bluePaint.setStrokeCap(Paint.Cap.ROUND);
         }
 
-        protected int getThemedColor(String key) {
+        protected int getThemedColor(int key) {
             Integer color = resourcesProvider != null ? resourcesProvider.getColor(key) : null;
             return color != null ? color : Theme.getColor(key);
         }

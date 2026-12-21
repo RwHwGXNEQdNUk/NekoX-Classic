@@ -224,6 +224,10 @@ public class DialogsSearchAdapter extends RecyclerListView.SelectionAdapter {
         private boolean showPremiumBlock;
         private Theme.ResourcesProvider resourcesProvider;
 
+        public CategoryAdapterRecycler(Context context, int account, boolean drawChecked) {
+            this(context, account, drawChecked, false, null);
+        }
+
         public CategoryAdapterRecycler(Context context, int account, boolean drawChecked, boolean showPremiumBlock, Theme.ResourcesProvider resourcesProvider) {
             this.drawChecked = drawChecked;
             mContext = context;

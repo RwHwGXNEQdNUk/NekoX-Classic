@@ -57,6 +57,10 @@ public class PremiumButtonView extends FrameLayout implements Loadable {
     CounterView counterView;
     public boolean drawGradient = true;
 
+    public PremiumButtonView(@NonNull Context context, boolean createOverlayTextView) {
+        this(context, false, null);
+    }
+
     public PremiumButtonView(@NonNull Context context, boolean createOverlayTextView, Theme.ResourcesProvider resourcesProvider) {
         this(context, AndroidUtilities.dp(8), createOverlayTextView, resourcesProvider);
     }

@@ -26,6 +26,10 @@ public class SizeNotifierFrameLayoutPhoto extends SizeNotifierFrameLayout {
     private boolean withoutWindow;
     private boolean useSmoothKeyboard;
 
+    public SizeNotifierFrameLayoutPhoto(Context context, boolean smoothKeyboard) {
+        this(context, AndroidUtilities.findActivity(context), smoothKeyboard);
+    }
+
     public SizeNotifierFrameLayoutPhoto(Context context, Activity activity, boolean smoothKeyboard) {
         super(context);
         setActivity(activity);

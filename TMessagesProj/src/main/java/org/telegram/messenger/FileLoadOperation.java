@@ -43,6 +43,8 @@ public class FileLoadOperation {
 
     public static volatile DispatchQueue filesQueue = new DispatchQueue("writeFileQueue");
     public static ImmutableByteArrayOutputStream filesQueueByteBuffer;
+    public boolean isStory;
+    private int preloadPrefixSize;
     private boolean forceSmallChunk;
     private Runnable fileWriteRunnable;
 

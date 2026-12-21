@@ -424,6 +424,10 @@ public class FilteredSearchView extends FrameLayout implements NotificationCente
         emptyView.setVisibility(View.GONE);
     }
 
+    public static CharSequence createFromInfoString(MessageObject messageObject, int arrowType) {
+        return createFromInfoString(messageObject);
+    }
+
     public static CharSequence createFromInfoString(MessageObject messageObject) {
         if (arrowSpan == null) {
             arrowSpan = new SpannableStringBuilder("-");

@@ -1014,6 +1014,10 @@ public final class BulletinFactory {
     }
 
     @CheckResult
+    public Bulletin createCopyLinkBulletin(boolean isPrivate, Theme.ResourcesProvider resourcesProvider) {
+        return createCopyLinkBulletin(isPrivate);
+    }
+
     public Bulletin createCopyLinkBulletin(boolean isPrivate) {
         if (!AndroidUtilities.shouldShowClipboardToast()) {
             return new Bulletin.EmptyBulletin();

@@ -608,6 +608,7 @@ public class ChatActivity extends BaseFragment implements NotificationCenter.Not
     private AnimatorSet messagesSearchListViewAnimation;
 
         public static final int MODE_QUICK_REPLIES = 5;
+    public static final int SEARCH_PUBLIC_POSTS = 2;
 public static final int MODE_DEFAULT = 0;
     public static final int MODE_SCHEDULED = 1;
     public static final int MODE_PINNED = 2;
@@ -2842,7 +2843,7 @@ public static final int MODE_DEFAULT = 0;
         }
 
         @Override
-        protected int getThemedColor(String key) {
+        protected int getThemedColor(int key) {
             Integer color = chatActivity == null ? null : chatActivity.themeDelegate.getColor(key);
             return color != null ? color : super.getThemedColor(key);
         }
@@ -32320,7 +32321,7 @@ public static final int MODE_DEFAULT = 0;
     }
 
     @Override
-    public int getThemedColor(String key) {
+    public int getThemedColor(int key) {
         Integer color = themeDelegate != null ? themeDelegate.getColor(key) : null;
         return color != null ? color : super.getThemedColor(key);
     }

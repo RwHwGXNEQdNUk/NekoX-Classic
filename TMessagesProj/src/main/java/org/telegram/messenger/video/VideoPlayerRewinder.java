@@ -35,6 +35,10 @@ public class VideoPlayerRewinder {
     private PhotoViewerWebView webView;
     private VideoFramesRewinder framesRewinder;
 
+    public VideoPlayerRewinder() {
+        this(null);
+    }
+
     public VideoPlayerRewinder(VideoFramesRewinder framesRewinder) {
         this.framesRewinder = framesRewinder;
     }

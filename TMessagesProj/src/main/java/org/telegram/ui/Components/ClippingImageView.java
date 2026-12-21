@@ -71,6 +71,10 @@ public class ClippingImageView extends View {
         shaderMatrix = new Matrix();
     }
 
+    public void setAnimationValues(float[][] values) {
+        animationValues = values;
+    }
+
     public void setAnimationValues(float[][] values, boolean in, boolean fade) {
         animationValues = values;
         this.in = in;
