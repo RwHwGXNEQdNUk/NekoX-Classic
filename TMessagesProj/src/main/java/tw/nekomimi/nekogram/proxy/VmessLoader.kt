@@ -403,6 +403,24 @@ class VmessLoader {
 
     }
 
+    fun startWithConfig(conf: String, port: Int): Int {
+        try {
+            runCatching {
+                Libv2ray.testConfig(conf)
+            }.onFailure {
+                FileLog.e(it)
+                return -1
+            }
+            point.configureFileContent = conf
+            point.domainName = ""
+            point.runLoop(true)
+            return port
+        } catch (e: Throwable) {
+            FileLog.e(e)
+            return -1
+        }
+    }
+
     fun stop() {
 
         thread {

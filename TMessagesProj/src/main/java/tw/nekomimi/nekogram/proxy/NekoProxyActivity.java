@@ -47,7 +47,7 @@ public class NekoProxyActivity extends BaseFragment {
         cursor.setSingleLine(false);
         cursor.setMaxLines(4);
         cursor.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        cursor.setHint("vmess://... or trojan://...");
+        cursor.setHint("vmess://, trojan:// or ss://...");
         cursor.setGravity((LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL);
         cursor.setHeaderHintColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueHeader));
         cursor.setTransformHintToHeader(true);
@@ -81,7 +81,7 @@ public class NekoProxyActivity extends BaseFragment {
         scrollView.addView(layout, new ScrollView.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         TextInfoPrivacyCell intro = new TextInfoPrivacyCell(context);
-        intro.setText("Built-in V2Ray proxy from NekoX. Paste a vmess:// or trojan:// share link, then enable it. The app routes its connections through 127.0.0.1.");
+        intro.setText("Built-in V2Ray proxy from NekoX. Paste a vmess://, trojan:// or ss:// (SIP002/legacy) share link, then enable it. The app routes its connections through 127.0.0.1.");
         intro.setBackgroundDrawable(Theme.getThemedDrawable(context, R.drawable.greydivider, Theme.key_windowBackgroundGrayShadow));
         layout.addView(intro, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 

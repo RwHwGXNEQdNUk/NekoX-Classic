@@ -57,18 +57,30 @@ public class NekoProxyManager {
         }
         String link = getLink();
         if (TextUtils.isEmpty(link)) {
-            lastError = "No vmess:// or trojan:// link configured";
+            lastError = "No vmess://, trojan:// or ss:// link configured";
             return false;
         }
         try {
-            AngConfig.VmessBean bean = VmessLoader.parseVmessLink(link);
             VmessLoader newLoader = new VmessLoader();
-            newLoader.initConfig(bean);
-            int port = newLoader.start();
-            if (port <= 0) {
-                lastError = "V2Ray failed to start";
-                setEnabled(false);
-                return false;
+            int port;
+            if (link.startsWith("ss://")) {
+                ShadowsocksLink ss = ShadowsocksLink.parse(link);
+                port = ShadowsocksLink.findFreePort();
+                int started = newLoader.startWithConfig(ss.buildConfig(port), port);
+                if (started <= 0) {
+                    lastError = "V2Ray Shadowsocks failed to start";
+                    setEnabled(false);
+                    return false;
+                }
+            } else {
+                AngConfig.VmessBean bean = VmessLoader.parseVmessLink(link);
+                newLoader.initConfig(bean);
+                port = newLoader.start();
+                if (port <= 0) {
+                    lastError = "V2Ray failed to start";
+                    setEnabled(false);
+                    return false;
+                }
             }
             loader = newLoader;
             localPort = port;
