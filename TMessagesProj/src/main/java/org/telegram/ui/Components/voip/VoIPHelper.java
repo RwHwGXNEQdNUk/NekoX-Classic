@@ -577,7 +577,7 @@ public class VoIPHelper {
             int rating = bar.getRating();
             if (rating >= 4 || page[0] == 1) {
                 final int currentAccount = UserConfig.selectedAccount;
-                final TLRPC.TL_phone_setCallRating req = new TLRPC.TL_phone_setCallRating();
+                final org.telegram.tgnet.tl.TL_phone.setCallRating req = new org.telegram.tgnet.tl.TL_phone.setCallRating();
                 req.rating = bar.getRating();
                 ArrayList<String> problemTags = new ArrayList<>();
                 for (int i = 0; i < problemsWrap.getChildCount(); i++) {

@@ -73,8 +73,8 @@ public class FileRefController extends BaseController {
             return "premium_promo";
         } else if (parentObject instanceof TLRPC.TL_availableReaction) {
             return "available_reaction_" + ((TLRPC.TL_availableReaction) parentObject).reaction;
-        } else if (parentObject instanceof TLRPC.BotInfo) {
-            TLRPC.BotInfo botInfo = (TLRPC.BotInfo) parentObject;
+        } else if (parentObject instanceof org.telegram.tgnet.tl.TL_bots.BotInfo) {
+            org.telegram.tgnet.tl.TL_bots.BotInfo botInfo = (org.telegram.tgnet.tl.TL_bots.BotInfo) parentObject;
             return "bot_info_" + botInfo.user_id;
         } else if (parentObject instanceof TLRPC.TL_attachMenuBot) {
             TLRPC.TL_attachMenuBot bot = (TLRPC.TL_attachMenuBot) parentObject;
@@ -347,8 +347,8 @@ public class FileRefController extends BaseController {
             TLRPC.TL_messages_getAvailableReactions req = new TLRPC.TL_messages_getAvailableReactions();
             req.hash = 0;
             getConnectionsManager().sendRequest(req, (response, error) -> onRequestComplete(locationKey, parentKey, response, error, true, false));
-        } else if (parentObject instanceof TLRPC.BotInfo) {
-            TLRPC.BotInfo botInfo = (TLRPC.BotInfo) parentObject;
+        } else if (parentObject instanceof org.telegram.tgnet.tl.TL_bots.BotInfo) {
+            org.telegram.tgnet.tl.TL_bots.BotInfo botInfo = (org.telegram.tgnet.tl.TL_bots.BotInfo) parentObject;
             TLRPC.TL_users_getFullUser req = new TLRPC.TL_users_getFullUser();
             req.id = getMessagesController().getInputUser(botInfo.user_id);
             getConnectionsManager().sendRequest(req, (response, error) -> onRequestComplete(locationKey, parentKey, response, error, true, false));
@@ -377,7 +377,7 @@ public class FileRefController extends BaseController {
             }
         } else if (parentObject instanceof TLRPC.TL_wallPaper) {
             TLRPC.TL_wallPaper wallPaper = (TLRPC.TL_wallPaper) parentObject;
-            TLRPC.TL_account_getWallPaper req = new TLRPC.TL_account_getWallPaper();
+            org.telegram.tgnet.tl.TL_account.getWallPaper req = new org.telegram.tgnet.tl.TL_account.getWallPaper();
             TLRPC.TL_inputWallPaper inputWallPaper = new TLRPC.TL_inputWallPaper();
             inputWallPaper.id = wallPaper.id;
             inputWallPaper.access_hash = wallPaper.access_hash;
@@ -385,7 +385,7 @@ public class FileRefController extends BaseController {
             getConnectionsManager().sendRequest(req, (response, error) -> onRequestComplete(locationKey, parentKey, response, error, true, false));
         } else if (parentObject instanceof TLRPC.TL_theme) {
             TLRPC.TL_theme theme = (TLRPC.TL_theme) parentObject;
-            TLRPC.TL_account_getTheme req = new TLRPC.TL_account_getTheme();
+            org.telegram.tgnet.tl.TL_account.getTheme req = new org.telegram.tgnet.tl.TL_account.getTheme();
             TLRPC.TL_inputTheme inputTheme = new TLRPC.TL_inputTheme();
             inputTheme.id = theme.id;
             inputTheme.access_hash = theme.access_hash;
@@ -418,7 +418,7 @@ public class FileRefController extends BaseController {
             String string = (String) parentObject;
             if ("wallpaper".equals(string)) {
                 if (wallpaperWaiters.isEmpty()) {
-                    TLRPC.TL_account_getWallPapers req = new TLRPC.TL_account_getWallPapers();
+                    org.telegram.tgnet.tl.TL_account.getWallPapers req = new org.telegram.tgnet.tl.TL_account.getWallPapers();
                     getConnectionsManager().sendRequest(req, (response, error) -> broadcastWaitersData(wallpaperWaiters, response, error));
                 }
                 wallpaperWaiters.add(new Waiter(locationKey, parentKey));
@@ -709,7 +709,7 @@ public class FileRefController extends BaseController {
         String cacheKey = parentKey;
         if (response instanceof TLRPC.TL_help_premiumPromo) {
             cacheKey = "premium_promo";
-        } else if (response instanceof TLRPC.TL_account_wallPapers) {
+        } else if (response instanceof org.telegram.tgnet.tl.TL_account.TL_wallPapers) {
             cacheKey = "wallpaper";
         } else if (response instanceof TLRPC.TL_messages_savedGifs) {
             cacheKey = "gif";
@@ -847,7 +847,7 @@ public class FileRefController extends BaseController {
                 getMessagesController().putUsers(usersFull.users, false);
                 getMessagesController().putChats(usersFull.chats, false);
                 TLRPC.UserFull userFull = usersFull.full_user;
-                TLRPC.BotInfo botInfo = userFull.bot_info;
+                org.telegram.tgnet.tl.TL_bots.BotInfo botInfo = userFull.bot_info;
                 if (botInfo != null) {
                     getMessagesStorage().updateUserInfo(userFull, true);
 
@@ -888,8 +888,8 @@ public class FileRefController extends BaseController {
                 }
             } else if (response instanceof TLRPC.WebPage) {
                 result = getFileReference((TLRPC.WebPage) response, requester.location, needReplacement, locationReplacement);
-            } else if (response instanceof TLRPC.TL_account_wallPapers) {
-                TLRPC.TL_account_wallPapers accountWallPapers = (TLRPC.TL_account_wallPapers) response;
+            } else if (response instanceof org.telegram.tgnet.tl.TL_account.TL_wallPapers) {
+                org.telegram.tgnet.tl.TL_account.TL_wallPapers accountWallPapers = (org.telegram.tgnet.tl.TL_account.TL_wallPapers) response;
                 for (int i = 0, size10 = accountWallPapers.wallpapers.size(); i < size10; i++) {
                     result = getFileReference(((TLRPC.WallPaper) accountWallPapers.wallpapers.get(i)).document, requester.location, needReplacement, locationReplacement);
                     if (result != null) {
@@ -913,8 +913,8 @@ public class FileRefController extends BaseController {
                 if (result != null && cache) {
                     AndroidUtilities.runOnUIThread(() -> Theme.setThemeFileReference(theme));
                 }
-            } else if (response instanceof TLRPC.Vector) {
-                TLRPC.Vector vector = (TLRPC.Vector) response;
+            } else if (response instanceof org.telegram.tgnet.Vector) {
+                org.telegram.tgnet.Vector vector = (org.telegram.tgnet.Vector) response;
                 if (!vector.objects.isEmpty()) {
                     for (int i = 0, size10 = vector.objects.size(); i < size10; i++) {
                         Object object = vector.objects.get(i);

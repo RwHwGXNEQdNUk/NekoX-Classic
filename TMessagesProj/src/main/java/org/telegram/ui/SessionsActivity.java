@@ -276,7 +276,7 @@ public class SessionsActivity extends BaseFragment implements NotificationCenter
                             value = 365;
                         }
 
-                        final TLRPC.TL_account_setAuthorizationTTL req = new TLRPC.TL_account_setAuthorizationTTL();
+                        final org.telegram.tgnet.tl.TL_account.setAuthorizationTTL req = new org.telegram.tgnet.tl.TL_account.setAuthorizationTTL();
                         req.authorization_ttl_days = value;
                         ttlDays = value;
                         if (listAdapter != null) {
@@ -330,7 +330,7 @@ public class SessionsActivity extends BaseFragment implements NotificationCenter
                             }
                         });
                     } else {
-                        TLRPC.TL_account_resetWebAuthorizations req = new TLRPC.TL_account_resetWebAuthorizations();
+                        org.telegram.tgnet.tl.TL_account.resetWebAuthorizations req = new org.telegram.tgnet.tl.TL_account.resetWebAuthorizations();
                         ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
                             if (getParentActivity() == null) {
                                 return;
@@ -424,7 +424,7 @@ public class SessionsActivity extends BaseFragment implements NotificationCenter
                         } else {
                             authorization = (TLRPC.TL_authorization) passwordSessions.get(position - passwordSessionsStartRow);
                         }
-                        TLRPC.TL_account_resetAuthorization req = new TLRPC.TL_account_resetAuthorization();
+                        org.telegram.tgnet.tl.TL_account.resetAuthorization req = new org.telegram.tgnet.tl.TL_account.resetAuthorization();
                         req.hash = authorization.hash;
                         ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
                             try {
@@ -443,7 +443,7 @@ public class SessionsActivity extends BaseFragment implements NotificationCenter
                         }));
                     } else {
                         final TLRPC.TL_webAuthorization authorization = (TLRPC.TL_webAuthorization) sessions.get(position - otherSessionsStartRow);
-                        TLRPC.TL_account_resetWebAuthorization req = new TLRPC.TL_account_resetWebAuthorization();
+                        org.telegram.tgnet.tl.TL_account.resetWebAuthorization req = new org.telegram.tgnet.tl.TL_account.resetWebAuthorization();
                         req.hash = authorization.hash;
                         ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
                             try {
@@ -480,7 +480,7 @@ public class SessionsActivity extends BaseFragment implements NotificationCenter
                 public void hide(boolean apply, int animated) {
                     if (!apply) {
                         TLRPC.TL_authorization authorization = (TLRPC.TL_authorization) getCurrentInfoObject();
-                        TLRPC.TL_account_resetAuthorization req = new TLRPC.TL_account_resetAuthorization();
+                        org.telegram.tgnet.tl.TL_account.resetAuthorization req = new org.telegram.tgnet.tl.TL_account.resetAuthorization();
                         req.hash = authorization.hash;
                         ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
                             if (error == null) {
@@ -537,7 +537,7 @@ public class SessionsActivity extends BaseFragment implements NotificationCenter
                 if (listAdapter != null) {
                     listAdapter.notifyDataSetChanged();
                 }
-                TLRPC.TL_account_resetAuthorization req = new TLRPC.TL_account_resetAuthorization();
+                org.telegram.tgnet.tl.TL_account.resetAuthorization req = new org.telegram.tgnet.tl.TL_account.resetAuthorization();
                 req.hash = authorization.hash;
                 ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
 
@@ -568,7 +568,7 @@ public class SessionsActivity extends BaseFragment implements NotificationCenter
                     if (!authorization.current) {
                         builder.addTitle(LocaleController.getString("TerminateSessionText", R.string.TerminateSessionText), title);
                         builder.addItem(LocaleController.getString("Terminate", R.string.Terminate), R.drawable.baseline_delete_forever_24, true, __ -> {
-                            TLRPC.TL_account_resetAuthorization req = new TLRPC.TL_account_resetAuthorization();
+                            org.telegram.tgnet.tl.TL_account.resetAuthorization req = new org.telegram.tgnet.tl.TL_account.resetAuthorization();
                             req.hash = authorization.hash;
                             ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
                                 if (error != null) {
@@ -639,14 +639,14 @@ public class SessionsActivity extends BaseFragment implements NotificationCenter
             loading = true;
         }
         if (currentType == 0) {
-            TLRPC.TL_account_getAuthorizations req = new TLRPC.TL_account_getAuthorizations();
+            org.telegram.tgnet.tl.TL_account.getAuthorizations req = new org.telegram.tgnet.tl.TL_account.getAuthorizations();
             int reqId = ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
                 loading = false;
                 int oldItemsCount = listAdapter != null ? listAdapter.getItemCount() : 0;
                 if (error == null) {
                     sessions.clear();
                     passwordSessions.clear();
-                    TLRPC.TL_account_authorizations res = (TLRPC.TL_account_authorizations) response;
+                    org.telegram.tgnet.tl.TL_account.authorizations res = (org.telegram.tgnet.tl.TL_account.authorizations) response;
                     for (int a = 0, N = res.authorizations.size(); a < N; a++) {
                         TLRPC.TL_authorization authorization = res.authorizations.get(a);
                         if ((authorization.flags & 1) != 0) {
@@ -677,12 +677,12 @@ public class SessionsActivity extends BaseFragment implements NotificationCenter
             }));
             ConnectionsManager.getInstance(currentAccount).bindRequestToGuid(reqId, classGuid);
         } else {
-            TLRPC.TL_account_getWebAuthorizations req = new TLRPC.TL_account_getWebAuthorizations();
+            org.telegram.tgnet.tl.TL_account.getWebAuthorizations req = new org.telegram.tgnet.tl.TL_account.getWebAuthorizations();
             int reqId = ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
                 loading = false;
                 if (error == null) {
                     sessions.clear();
-                    TLRPC.TL_account_webAuthorizations res = (TLRPC.TL_account_webAuthorizations) response;
+                    org.telegram.tgnet.tl.TL_account.webAuthorizations res = (org.telegram.tgnet.tl.TL_account.webAuthorizations) response;
                     MessagesController.getInstance(currentAccount).putUsers(res.users, false);
                     sessions.addAll(res.authorizations);
                     updateRows();

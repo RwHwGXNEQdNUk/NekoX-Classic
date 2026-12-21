@@ -3646,7 +3646,7 @@ public class MediaDataController extends BaseController {
                                 }
                             }
                             if (response != null) {
-                                TLRPC.Vector res = (TLRPC.Vector) response;
+                                org.telegram.tgnet.Vector res = (org.telegram.tgnet.Vector) response;
                                 for (int a = 0, N = res.objects.size(); a < N; a++) {
                                     TLRPC.TL_messages_searchCounter searchCounter = (TLRPC.TL_messages_searchCounter) res.objects.get(a);
                                     int type;
@@ -3715,7 +3715,7 @@ public class MediaDataController extends BaseController {
             }
             int reqId = getConnectionsManager().sendRequest(req, (response, error) -> {
                 if (response != null) {
-                    TLRPC.Vector res = (TLRPC.Vector) response;
+                    org.telegram.tgnet.Vector res = (org.telegram.tgnet.Vector) response;
                     if (!res.objects.isEmpty()) {
                         TLRPC.TL_messages_searchCounter counter = (TLRPC.TL_messages_searchCounter) res.objects.get(0);
                         processLoadedMediaCount(counter.count, dialogId, topicId, type, classGuid, false, 0);
@@ -6586,7 +6586,7 @@ public class MediaDataController extends BaseController {
 
     //---------------- DRAFT END ----------------
 
-    private HashMap<String, TLRPC.BotInfo> botInfos = new HashMap<>();
+    private HashMap<String, org.telegram.tgnet.tl.TL_bots.BotInfo> botInfos = new HashMap<>();
     private LongSparseArray<ArrayList<TLRPC.Message>> botDialogKeyboards = new LongSparseArray<>();
     private HashMap<MessagesStorage.TopicKey, TLRPC.Message> botKeyboards = new HashMap<>();
     private LongSparseArray<MessagesStorage.TopicKey> botKeyboardsByMids = new LongSparseArray();
@@ -6678,8 +6678,8 @@ public class MediaDataController extends BaseController {
         });
     }
 
-    private TLRPC.BotInfo loadBotInfoInternal(long uid, long dialogId) throws SQLiteException {
-        TLRPC.BotInfo botInfo = null;
+    private org.telegram.tgnet.tl.TL_bots.BotInfo loadBotInfoInternal(long uid, long dialogId) throws SQLiteException {
+        org.telegram.tgnet.tl.TL_bots.BotInfo botInfo = null;
         SQLiteCursor cursor = getMessagesStorage().getDatabase().queryFinalized(String.format(Locale.US, "SELECT info FROM bot_info_v2 WHERE uid = %d AND dialogId = %d", uid, dialogId));
         if (cursor.next()) {
             NativeByteBuffer data;
@@ -6687,7 +6687,7 @@ public class MediaDataController extends BaseController {
             if (!cursor.isNull(0)) {
                 data = cursor.byteBufferValue(0);
                 if (data != null) {
-                    botInfo = TLRPC.BotInfo.TLdeserialize(data, data.readInt32(false), false);
+                    botInfo = org.telegram.tgnet.tl.TL_bots.BotInfo.TLdeserialize(data, data.readInt32(false), false);
                     data.reuse();
                 }
             }
@@ -6698,7 +6698,7 @@ public class MediaDataController extends BaseController {
 
     public void loadBotInfo(long uid, long dialogId, boolean cache, int classGuid) {
         if (cache) {
-            TLRPC.BotInfo botInfo = botInfos.get(uid + "_" + dialogId);
+            org.telegram.tgnet.tl.TL_bots.BotInfo botInfo = botInfos.get(uid + "_" + dialogId);
             if (botInfo != null) {
                 getNotificationCenter().postNotificationName(NotificationCenter.botInfoDidLoad, botInfo, classGuid);
                 return;
@@ -6706,7 +6706,7 @@ public class MediaDataController extends BaseController {
         }
         getMessagesStorage().getStorageQueue().postRunnable(() -> {
             try {
-                TLRPC.BotInfo botInfo = loadBotInfoInternal(uid, dialogId);
+                org.telegram.tgnet.tl.TL_bots.BotInfo botInfo = loadBotInfoInternal(uid, dialogId);
                 if (botInfo != null) {
                     AndroidUtilities.runOnUIThread(() -> getNotificationCenter().postNotificationName(NotificationCenter.botInfoDidLoad, botInfo, classGuid));
                 }
@@ -6782,7 +6782,7 @@ public class MediaDataController extends BaseController {
         }
     }
 
-    public void putBotInfo(long dialogId, TLRPC.BotInfo botInfo) {
+    public void putBotInfo(long dialogId, org.telegram.tgnet.tl.TL_bots.BotInfo botInfo) {
         if (botInfo == null) {
             return;
         }
@@ -6806,14 +6806,14 @@ public class MediaDataController extends BaseController {
     }
 
     public void updateBotInfo(long dialogId, TLRPC.TL_updateBotCommands update) {
-        TLRPC.BotInfo botInfo = botInfos.get(update.bot_id + "_" + dialogId);
+        org.telegram.tgnet.tl.TL_bots.BotInfo botInfo = botInfos.get(update.bot_id + "_" + dialogId);
         if (botInfo != null) {
             botInfo.commands = update.commands;
             getNotificationCenter().postNotificationName(NotificationCenter.botInfoDidLoad, botInfo, 0);
         }
         getMessagesStorage().getStorageQueue().postRunnable(() -> {
             try {
-                TLRPC.BotInfo info = loadBotInfoInternal(update.bot_id, dialogId);
+                org.telegram.tgnet.tl.TL_bots.BotInfo info = loadBotInfoInternal(update.bot_id, dialogId);
                 if (info != null) {
                     info.commands = update.commands;
                 }
@@ -6898,15 +6898,15 @@ public class MediaDataController extends BaseController {
                 }
             }
         }
-        TLRPC.TL_account_saveRingtone saveRingtone = new TLRPC.TL_account_saveRingtone();
+        org.telegram.tgnet.tl.TL_account.saveRingtone saveRingtone = new org.telegram.tgnet.tl.TL_account.saveRingtone();
         saveRingtone.id = new TLRPC.TL_inputDocument();
         saveRingtone.id.id = document.id;
         saveRingtone.id.file_reference = document.file_reference;
         saveRingtone.id.access_hash = document.access_hash;
         ConnectionsManager.getInstance(currentAccount).sendRequest(saveRingtone, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
             if (response != null) {
-                if (response instanceof TLRPC.TL_account_savedRingtoneConverted) {
-                    ringtoneDataStore.addTone(((TLRPC.TL_account_savedRingtoneConverted) response).document);
+                if (response instanceof org.telegram.tgnet.tl.TL_account.TL_savedRingtoneConverted) {
+                    ringtoneDataStore.addTone(((org.telegram.tgnet.tl.TL_account.TL_savedRingtoneConverted) response).document);
                 } else {
                     ringtoneDataStore.addTone(document);
                 }
@@ -7683,7 +7683,7 @@ public class MediaDataController extends BaseController {
                 emojiStatuses[type].remove(emojiStatuses[type].size() - 1);
             }
 
-            TLRPC.TL_account_emojiStatuses statuses = new TLRPC.TL_account_emojiStatuses();
+            org.telegram.tgnet.tl.TL_account.TL_emojiStatuses statuses = new org.telegram.tgnet.tl.TL_account.TL_emojiStatuses();
             // todo: calc hash
             statuses.hash = emojiStatusesHash[type];
             statuses.statuses = emojiStatuses[type];
@@ -7704,8 +7704,8 @@ public class MediaDataController extends BaseController {
                     if (cursor.next() && cursor.getColumnCount() > 0 && !cursor.isNull(0)) {
                         NativeByteBuffer data = cursor.byteBufferValue(0);
                         if (data != null) {
-                            TLRPC.account_EmojiStatuses response = TLRPC.account_EmojiStatuses.TLdeserialize(data, data.readInt32(false), false);
-                            if (response instanceof TLRPC.TL_account_emojiStatuses) {
+                            org.telegram.tgnet.tl.TL_account.EmojiStatuses response = org.telegram.tgnet.tl.TL_account.EmojiStatuses.TLdeserialize(data, data.readInt32(false), false);
+                            if (response instanceof org.telegram.tgnet.tl.TL_account.TL_emojiStatuses) {
                                 emojiStatusesHash[type] = response.hash;
                                 emojiStatuses[type] = response.statuses;
                                 done = true;
@@ -7730,20 +7730,20 @@ public class MediaDataController extends BaseController {
         } else {
             TLObject req;
             if (type == 0) {
-                TLRPC.TL_account_getRecentEmojiStatuses recentReq = new TLRPC.TL_account_getRecentEmojiStatuses();
+                org.telegram.tgnet.tl.TL_account.getRecentEmojiStatuses recentReq = new org.telegram.tgnet.tl.TL_account.getRecentEmojiStatuses();
                 recentReq.hash = emojiStatusesHash[type];
                 req = recentReq;
             } else {
-                TLRPC.TL_account_getDefaultEmojiStatuses defaultReq = new TLRPC.TL_account_getDefaultEmojiStatuses();
+                org.telegram.tgnet.tl.TL_account.getDefaultEmojiStatuses defaultReq = new org.telegram.tgnet.tl.TL_account.getDefaultEmojiStatuses();
                 defaultReq.hash = emojiStatusesHash[type];
                 req = defaultReq;
             }
             ConnectionsManager.getInstance(currentAccount).sendRequest(req, (res, err) -> {
                 emojiStatusesFetchDate[type] = System.currentTimeMillis() / 1000;
-                if (res instanceof TLRPC.TL_account_emojiStatusesNotModified) {
+                if (res instanceof org.telegram.tgnet.tl.TL_account.TL_emojiStatusesNotModified) {
                     emojiStatusesFetching[type] = false;
-                } else if (res instanceof TLRPC.TL_account_emojiStatuses) {
-                    TLRPC.TL_account_emojiStatuses response = (TLRPC.TL_account_emojiStatuses) res;
+                } else if (res instanceof org.telegram.tgnet.tl.TL_account.TL_emojiStatuses) {
+                    org.telegram.tgnet.tl.TL_account.TL_emojiStatuses response = (org.telegram.tgnet.tl.TL_account.TL_emojiStatuses) res;
                     emojiStatusesHash[type] = response.hash;
                     emojiStatuses[type] = response.statuses;
                     updateEmojiStatuses(type, response);
@@ -7755,7 +7755,7 @@ public class MediaDataController extends BaseController {
         }
     }
 
-    private void updateEmojiStatuses(int type, TLRPC.TL_account_emojiStatuses response) {
+    private void updateEmojiStatuses(int type, org.telegram.tgnet.tl.TL_account.TL_emojiStatuses response) {
         getMessagesStorage().getStorageQueue().postRunnable(() -> {
             try {
                 getMessagesStorage().getDatabase().executeFast("DELETE FROM emoji_statuses WHERE type = " + type).stepThis().dispose();
@@ -7919,7 +7919,7 @@ public class MediaDataController extends BaseController {
         }
 
         if (emojiList == null || (System.currentTimeMillis() - lastCheckTime) > 24 * 60 * 60 * 1000 || BuildVars.DEBUG_PRIVATE_VERSION) {
-            TLRPC.TL_account_getDefaultProfilePhotoEmojis req = new TLRPC.TL_account_getDefaultProfilePhotoEmojis();
+            org.telegram.tgnet.tl.TL_account.getDefaultProfilePhotoEmojis req = new org.telegram.tgnet.tl.TL_account.getDefaultProfilePhotoEmojis();
             if (emojiList != null) {
                 req.hash = emojiList.hash;
             }

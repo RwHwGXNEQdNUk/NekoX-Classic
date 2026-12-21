@@ -273,7 +273,7 @@ public class StickersAlert extends BottomSheet implements NotificationCenter.Not
         RequestDelegate requestDelegate = (response, error) -> AndroidUtilities.runOnUIThread(() -> {
             reqId = 0;
             if (error == null) {
-                TLRPC.Vector vector = (TLRPC.Vector) response;
+                org.telegram.tgnet.Vector vector = (org.telegram.tgnet.Vector) response;
                 if (vector.objects.isEmpty()) {
                     dismiss();
                 } else if (vector.objects.size() == 1) {

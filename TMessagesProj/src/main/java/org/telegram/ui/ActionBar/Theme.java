@@ -1054,15 +1054,15 @@ public class Theme {
                 if (slugs == null) {
                     return;
                 }
-                TLRPC.TL_account_getMultiWallPapers req = new TLRPC.TL_account_getMultiWallPapers();
+                org.telegram.tgnet.tl.TL_account.getMultiWallPapers req = new org.telegram.tgnet.tl.TL_account.getMultiWallPapers();
                 for (int a = 0, N = slugs.size(); a < N; a++) {
                     TLRPC.TL_inputWallPaperSlug slug = new TLRPC.TL_inputWallPaperSlug();
                     slug.slug = slugs.get(a);
                     req.wallpapers.add(slug);
                 }
                 ConnectionsManager.getInstance(account).sendRequest(req, (response, error) -> {
-                    if (response instanceof TLRPC.Vector) {
-                        TLRPC.Vector res = (TLRPC.Vector) response;
+                    if (response instanceof org.telegram.tgnet.Vector) {
+                        org.telegram.tgnet.Vector res = (org.telegram.tgnet.Vector) response;
                         ArrayList<ThemeAccent> createdAccents = null;
                         for (int b = 0, N2 = res.objects.size(); b < N2; b++) {
                             TLRPC.WallPaper object = (TLRPC.WallPaper) res.objects.get(b);
@@ -2807,7 +2807,7 @@ public class Theme {
                                         patternIntensity = themeInfo.patternIntensity;
                                         newPathToWallpaper = themeInfo.pathToWallpaper;
 
-                                        TLRPC.TL_account_getWallPaper req = new TLRPC.TL_account_getWallPaper();
+                                        org.telegram.tgnet.tl.TL_account.getWallPaper req = new org.telegram.tgnet.tl.TL_account.getWallPaper();
                                         TLRPC.TL_inputWallPaperSlug inputWallPaperSlug = new TLRPC.TL_inputWallPaperSlug();
                                         inputWallPaperSlug.slug = themeInfo.slug;
                                         req.wallpaper = inputWallPaperSlug;
@@ -7989,7 +7989,7 @@ public class Theme {
             }
 
             loadingCurrentTheme++;
-            TLRPC.TL_account_getTheme req = new TLRPC.TL_account_getTheme();
+            org.telegram.tgnet.tl.TL_account.getTheme req = new org.telegram.tgnet.tl.TL_account.getTheme();
             req.document_id = info.document.id;
             req.format = "android";
             TLRPC.TL_inputTheme inputTheme = new TLRPC.TL_inputTheme();
@@ -8044,7 +8044,7 @@ public class Theme {
             return;
         }
         loadingRemoteThemes.put(currentAccount, true);
-        TLRPC.TL_account_getThemes req = new TLRPC.TL_account_getThemes();
+        org.telegram.tgnet.tl.TL_account.getThemes req = new org.telegram.tgnet.tl.TL_account.getThemes();
         req.format = "android";
         if (!MediaDataController.getInstance(currentAccount).defaultEmojiThemes.isEmpty()) {
             req.hash = remoteThemesHash.get(currentAccount);
@@ -8054,8 +8054,8 @@ public class Theme {
         }
         ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
             loadingRemoteThemes.put(currentAccount, false);
-            if (response instanceof TLRPC.TL_account_themes) {
-                TLRPC.TL_account_themes res = (TLRPC.TL_account_themes) response;
+            if (response instanceof org.telegram.tgnet.tl.TL_account.TL_themes) {
+                org.telegram.tgnet.tl.TL_account.TL_themes res = (org.telegram.tgnet.tl.TL_account.TL_themes) response;
                 remoteThemesHash.put(currentAccount, res.hash);
                 lastLoadingThemesTime.put(currentAccount, (int) (System.currentTimeMillis() / 1000));
                 ArrayList<TLRPC.TL_theme> emojiPreviewThemes = new ArrayList<>();
@@ -8180,7 +8180,7 @@ public class Theme {
                     PatternsLoader.createLoader(true);
                 }
                 MediaDataController.getInstance(currentAccount).generateEmojiPreviewThemes(emojiPreviewThemes, currentAccount);
-            } else if (response instanceof TLRPC.TL_account_themesNotModified) {
+            } else if (response instanceof org.telegram.tgnet.tl.TL_account.TL_themesNotModified) {
                 if (defaultEmojiThemes.isEmpty() && !tryToFixMissingEmojiThemes) {
                     // Fix Missing Emoji Themes in v8.3.0-preview01?
                     remoteThemesHash.put(currentAccount, 0);

@@ -69,7 +69,7 @@ public class PrivacySettingsActivity extends BaseFragment implements Notificatio
     @SuppressWarnings("FieldCanBeLocal")
     private LinearLayoutManager layoutManager;
 
-    private TLRPC.account_Password currentPassword;
+    private org.telegram.tgnet.tl.TL_account.Password currentPassword;
 
     private int privacySectionRow;
     private int blockedRow;
@@ -190,7 +190,7 @@ public class PrivacySettingsActivity extends BaseFragment implements Notificatio
         if (globalPrivacySettings != null && globalPrivacySettings.archive_and_mute_new_noncontact_peers != archiveChats) {
             globalPrivacySettings.archive_and_mute_new_noncontact_peers = archiveChats;
             save = true;
-            TLRPC.TL_account_setGlobalPrivacySettings req = new TLRPC.TL_account_setGlobalPrivacySettings();
+            org.telegram.tgnet.tl.TL_account.setGlobalPrivacySettings req = new org.telegram.tgnet.tl.TL_account.setGlobalPrivacySettings();
             req.settings = new TLRPC.TL_globalPrivacySettings();
             req.settings.flags |= 1;
             req.settings.archive_and_mute_new_noncontact_peers = archiveChats;
@@ -302,7 +302,7 @@ public class PrivacySettingsActivity extends BaseFragment implements Notificatio
                         progressDialog.setCanCancel(false);
                         progressDialog.show();
 
-                        final TLRPC.TL_account_setAccountTTL req = new TLRPC.TL_account_setAccountTTL();
+                        final org.telegram.tgnet.tl.TL_account.setAccountTTL req = new org.telegram.tgnet.tl.TL_account.setAccountTTL();
                         req.ttl = new TLRPC.TL_accountDaysTTL();
                         req.ttl.days = value;
                         getConnectionsManager().sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
@@ -582,7 +582,7 @@ public class PrivacySettingsActivity extends BaseFragment implements Notificatio
             listAdapter.notifyItemChanged(blockedRow);
         } else if (id == NotificationCenter.didSetOrRemoveTwoStepPassword) {
             if (args.length > 0) {
-                currentPassword = (TLRPC.account_Password) args[0];
+                currentPassword = (org.telegram.tgnet.tl.TL_account.Password) args[0];
                 if (listAdapter != null) {
                     listAdapter.notifyItemChanged(passwordRow);
                 }
@@ -675,7 +675,7 @@ public class PrivacySettingsActivity extends BaseFragment implements Notificatio
         }
     }
 
-    public PrivacySettingsActivity setCurrentPassword(TLRPC.account_Password currentPassword) {
+    public PrivacySettingsActivity setCurrentPassword(org.telegram.tgnet.tl.TL_account.Password currentPassword) {
         this.currentPassword = currentPassword;
         if (currentPassword != null) {
             initPassword();
@@ -715,10 +715,10 @@ public class PrivacySettingsActivity extends BaseFragment implements Notificatio
     }
 
     private void loadPasswordSettings() {
-        TLRPC.TL_account_getPassword req = new TLRPC.TL_account_getPassword();
+        org.telegram.tgnet.tl.TL_account.getPassword req = new org.telegram.tgnet.tl.TL_account.getPassword();
         getConnectionsManager().sendRequest(req, (response, error) -> {
             if (response != null) {
-                TLRPC.account_Password password = (TLRPC.account_Password) response;
+                org.telegram.tgnet.tl.TL_account.Password password = (org.telegram.tgnet.tl.TL_account.Password) response;
                 AndroidUtilities.runOnUIThread(() -> {
                     currentPassword = password;
                     initPassword();

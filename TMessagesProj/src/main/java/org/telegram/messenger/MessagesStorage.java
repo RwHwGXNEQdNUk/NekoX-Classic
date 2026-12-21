@@ -2804,7 +2804,7 @@ public class MessagesStorage extends BaseController {
         return array;
     }
 
-    public void checkLoadedRemoteFilters(TLRPC.Vector vector) {
+    public void checkLoadedRemoteFilters(org.telegram.tgnet.Vector vector) {
         storageQueue.postRunnable(() -> {
             try {
                 SparseArray<MessagesController.DialogFilter> filtersToDelete = new SparseArray<>();
@@ -6782,7 +6782,7 @@ public class MessagesStorage extends BaseController {
                 cursor = null;
                 StringBuilder usersToLoad = new StringBuilder();
                 for (int a = 0; a < info.bot_info.size(); a++) {
-                    TLRPC.BotInfo botInfo = info.bot_info.get(a);
+                    org.telegram.tgnet.tl.TL_bots.BotInfo botInfo = info.bot_info.get(a);
                     if (usersToLoad.length() != 0) {
                         usersToLoad.append(",");
                     }

@@ -1556,7 +1556,7 @@ public class FileLoadOperation {
                 onFail(false, 0);
             } else {
                 requestingCdnOffsets = false;
-                TLRPC.Vector vector = (TLRPC.Vector) response;
+                org.telegram.tgnet.Vector vector = (org.telegram.tgnet.Vector) response;
                 if (!vector.objects.isEmpty()) {
                     if (cdnHashes == null) {
                         cdnHashes = new HashMap<>();
@@ -2192,7 +2192,7 @@ public class FileLoadOperation {
                         ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response1, error1) -> {
                             reuploadingCdn = false;
                             if (error1 == null) {
-                                TLRPC.Vector vector = (TLRPC.Vector) response1;
+                                org.telegram.tgnet.Vector vector = (org.telegram.tgnet.Vector) response1;
                                 if (!vector.objects.isEmpty()) {
                                     if (cdnHashes == null) {
                                         cdnHashes = new HashMap<>();

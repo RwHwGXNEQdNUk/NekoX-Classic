@@ -350,11 +350,11 @@ public class ChatObject {
 //            if (call == null || loadedRtmpStreamParticipant) {
 //                return;
 //            }
-//            TLRPC.TL_phone_getGroupCallStreamChannels getGroupCallStreamChannels = new TLRPC.TL_phone_getGroupCallStreamChannels();
+//            org.telegram.tgnet.tl.TL_phone.getGroupCallStreamChannels getGroupCallStreamChannels = new org.telegram.tgnet.tl.TL_phone.getGroupCallStreamChannels();
 //            getGroupCallStreamChannels.call = getInputGroupCall();
 //            currentAccount.getConnectionsManager().sendRequest(getGroupCallStreamChannels, (response, error, timestamp) -> {
-//                if (response instanceof TLRPC.TL_phone_groupCallStreamChannels) {
-//                    TLRPC.TL_phone_groupCallStreamChannels streamChannels = (TLRPC.TL_phone_groupCallStreamChannels) response;
+//                if (response instanceof org.telegram.tgnet.tl.TL_phone.groupCallStreamChannels) {
+//                    org.telegram.tgnet.tl.TL_phone.groupCallStreamChannels streamChannels = (org.telegram.tgnet.tl.TL_phone.groupCallStreamChannels) response;
 //                    createRtmpStreamParticipant(streamChannels.channels);
 //                    loadedRtmpStreamParticipant = true;
 //                }

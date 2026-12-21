@@ -479,7 +479,7 @@ public class MessageStatisticActivity extends BaseFragment implements Notificati
         if (listViewAdapter != null) {
             listViewAdapter.notifyDataSetChanged();
         }
-        TLRPC.TL_stats_getMessagePublicForwards req = new TLRPC.TL_stats_getMessagePublicForwards();
+        org.telegram.tgnet.tl.TL_stats.TL_getMessagePublicForwards req = new org.telegram.tgnet.tl.TL_stats.TL_getMessagePublicForwards();
         req.limit = count;
         if (messageObject.messageOwner.fwd_from != null) {
             req.msg_id = messageObject.messageOwner.fwd_from.saved_from_msg_id;
@@ -523,7 +523,7 @@ public class MessageStatisticActivity extends BaseFragment implements Notificati
     }
 
     private void loadStat() {
-        TLRPC.TL_stats_getMessageStats req = new TLRPC.TL_stats_getMessageStats();
+        org.telegram.tgnet.tl.TL_stats.TL_getMessageStats req = new org.telegram.tgnet.tl.TL_stats.TL_getMessageStats();
         if (messageObject.messageOwner.fwd_from != null) {
             req.msg_id = messageObject.messageOwner.fwd_from.saved_from_msg_id;
             req.channel = getMessagesController().getInputChannel(-messageObject.getFromChatId());
@@ -537,11 +537,11 @@ public class MessageStatisticActivity extends BaseFragment implements Notificati
                 updateRows();
                 return;
             }
-            TLRPC.TL_stats_messageStats res = (TLRPC.TL_stats_messageStats) response;
+            org.telegram.tgnet.tl.TL_stats.TL_messageStats res = (org.telegram.tgnet.tl.TL_stats.TL_messageStats) response;
             interactionsViewData = StatisticActivity.createViewData(res.views_graph, LocaleController.getString("InteractionsChartTitle", R.string.InteractionsChartTitle), 1, false);
             if (interactionsViewData != null && interactionsViewData.chartData.x.length <= 5) {
                 statsLoaded = false;
-                TLRPC.TL_stats_loadAsyncGraph request = new TLRPC.TL_stats_loadAsyncGraph();
+                org.telegram.tgnet.tl.TL_stats.TL_loadAsyncGraph request = new org.telegram.tgnet.tl.TL_stats.TL_loadAsyncGraph();
                 request.token = interactionsViewData.zoomToken;
                 request.x = interactionsViewData.chartData.x[interactionsViewData.chartData.x.length - 1];
                 request.flags |= 1;
@@ -665,7 +665,7 @@ public class MessageStatisticActivity extends BaseFragment implements Notificati
                                 return;
                             }
 
-                            TLRPC.TL_stats_loadAsyncGraph request = new TLRPC.TL_stats_loadAsyncGraph();
+                            org.telegram.tgnet.tl.TL_stats.TL_loadAsyncGraph request = new org.telegram.tgnet.tl.TL_stats.TL_loadAsyncGraph();
                             request.token = data.zoomToken;
                             if (x != 0) {
                                 request.x = x;

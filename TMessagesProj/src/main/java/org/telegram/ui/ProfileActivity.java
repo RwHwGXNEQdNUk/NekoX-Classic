@@ -421,9 +421,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
     private TLRPC.EncryptedChat currentEncryptedChat;
     private TLRPC.Chat currentChat;
-    private TLRPC.BotInfo botInfo;
+    private org.telegram.tgnet.tl.TL_bots.BotInfo botInfo;
     private TLRPC.ChannelParticipant currentChannelParticipant;
-    private TLRPC.TL_account_password currentPassword;
+    private org.telegram.tgnet.tl.TL_account.TL_password currentPassword;
 
     private TLRPC.FileLocation avatar;
     private TLRPC.FileLocation avatarBig;
@@ -1655,10 +1655,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             TLRPC.User user = getMessagesController().getUser(userId);
 
             if (UserObject.isUserSelf(user)) {
-                TLRPC.TL_account_getPassword req = new TLRPC.TL_account_getPassword();
+                org.telegram.tgnet.tl.TL_account.getPassword req = new org.telegram.tgnet.tl.TL_account.getPassword();
                 getConnectionsManager().sendRequest(req, (response, error) -> {
-                    if (response instanceof TLRPC.TL_account_password) {
-                        currentPassword = (TLRPC.TL_account_password) response;
+                    if (response instanceof org.telegram.tgnet.tl.TL_account.TL_password) {
+                        currentPassword = (org.telegram.tgnet.tl.TL_account.TL_password) response;
                     }
                 });
             }
@@ -4876,7 +4876,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         SelectAnimatedEmojiDialog popupLayout = new SelectAnimatedEmojiDialog(this, getContext(), true, Math.max(0, ecenter), SelectAnimatedEmojiDialog.TYPE_EMOJI_STATUS, resourcesProvider, topMarginDp) {
             @Override
             protected void onEmojiSelected(View emojiView, Long documentId, TLRPC.Document document, Integer until) {
-                TLRPC.TL_account_updateEmojiStatus req = new TLRPC.TL_account_updateEmojiStatus();
+                org.telegram.tgnet.tl.TL_account.updateEmojiStatus req = new org.telegram.tgnet.tl.TL_account.updateEmojiStatus();
                 if (documentId == null) {
                     req.emoji_status = new TLRPC.TL_emojiStatusEmpty();
                 } else if (until != null) {
@@ -6549,7 +6549,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         } else if (id == NotificationCenter.closeChats) {
             removeSelfFromStack(true);
         } else if (id == NotificationCenter.botInfoDidLoad) {
-            TLRPC.BotInfo info = (TLRPC.BotInfo) args[0];
+            org.telegram.tgnet.tl.TL_bots.BotInfo info = (org.telegram.tgnet.tl.TL_bots.BotInfo) args[0];
             if (info.user_id == userId) {
                 botInfo = info;
                 updateListAnimated(false);

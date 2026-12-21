@@ -519,7 +519,7 @@ public class WallpapersListActivity extends BaseFragment implements Notification
                             }
                             deleteCount[0]++;
                             TLRPC.WallPaper wallPaper = (TLRPC.WallPaper) object;
-                            TLRPC.TL_account_saveWallPaper req = new TLRPC.TL_account_saveWallPaper();
+                            org.telegram.tgnet.tl.TL_account.saveWallPaper req = new org.telegram.tgnet.tl.TL_account.saveWallPaper();
                             req.settings = new TLRPC.TL_wallPaperSettings();
                             req.unsave = true;
 
@@ -757,7 +757,7 @@ public class WallpapersListActivity extends BaseFragment implements Notification
                     progressDialog = new AlertDialog(getParentActivity(), AlertDialog.ALERT_TYPE_SPINNER);
                     progressDialog.setCanCancel(false);
                     progressDialog.show();
-                    TLRPC.TL_account_resetWallPapers req = new TLRPC.TL_account_resetWallPapers();
+                    org.telegram.tgnet.tl.TL_account.resetWallPapers req = new org.telegram.tgnet.tl.TL_account.resetWallPapers();
                     ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> loadWallpapers(false)));
                 });
                 builder.setNegativeButton(LocaleController.getString("Cancel", R.string.Cancel), null);
@@ -1059,11 +1059,11 @@ public class WallpapersListActivity extends BaseFragment implements Notification
                 acc = MediaDataController.calcHash(acc, wallPaper.id);
             }
         }
-        TLRPC.TL_account_getWallPapers req = new TLRPC.TL_account_getWallPapers();
+        org.telegram.tgnet.tl.TL_account.getWallPapers req = new org.telegram.tgnet.tl.TL_account.getWallPapers();
         req.hash = acc;
         int reqId = ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
-            if (response instanceof TLRPC.TL_account_wallPapers) {
-                TLRPC.TL_account_wallPapers res = (TLRPC.TL_account_wallPapers) response;
+            if (response instanceof org.telegram.tgnet.tl.TL_account.TL_wallPapers) {
+                org.telegram.tgnet.tl.TL_account.TL_wallPapers res = (org.telegram.tgnet.tl.TL_account.TL_wallPapers) response;
                 patterns.clear();
                 patternsDict.clear();
                 if (currentType != TYPE_COLOR) {

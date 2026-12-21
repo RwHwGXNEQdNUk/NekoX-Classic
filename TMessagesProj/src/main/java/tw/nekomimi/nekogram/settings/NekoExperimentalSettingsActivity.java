@@ -148,7 +148,7 @@ public class NekoExperimentalSettingsActivity extends BaseFragment {
             } else if (a instanceof ConfigCellCustom) { // Custom onclick
                 if (position == cellGroup.rows.indexOf(disableFilteringRow)) {
                     sensitiveEnabled = !sensitiveEnabled;
-                    TLRPC.TL_account_setContentSettings req = new TLRPC.TL_account_setContentSettings();
+                    org.telegram.tgnet.tl.TL_account.setContentSettings req = new org.telegram.tgnet.tl.TL_account.setContentSettings();
                     req.sensitive_enabled = sensitiveEnabled;
                     AlertDialog progressDialog = new AlertDialog(getParentActivity(), 3);
                     progressDialog.show();
@@ -333,10 +333,10 @@ public class NekoExperimentalSettingsActivity extends BaseFragment {
     }
 
     private void checkSensitive() {
-        TLRPC.TL_account_getContentSettings req = new TLRPC.TL_account_getContentSettings();
+        org.telegram.tgnet.tl.TL_account.getContentSettings req = new org.telegram.tgnet.tl.TL_account.getContentSettings();
         getConnectionsManager().sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
             if (error == null) {
-                TLRPC.TL_account_contentSettings settings = (TLRPC.TL_account_contentSettings) response;
+                org.telegram.tgnet.tl.TL_account.contentSettings settings = (org.telegram.tgnet.tl.TL_account.contentSettings) response;
                 sensitiveEnabled = settings.sensitive_enabled;
                 sensitiveCanChange = settings.sensitive_can_change;
                 int count = listView.getChildCount();

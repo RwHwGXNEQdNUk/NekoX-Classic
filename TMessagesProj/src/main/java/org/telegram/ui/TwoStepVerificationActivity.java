@@ -110,7 +110,7 @@ public class TwoStepVerificationActivity extends BaseFragment implements Notific
     private boolean loading;
     private boolean destroyed;
     private boolean paused;
-    private TLRPC.account_Password currentPassword;
+    private org.telegram.tgnet.tl.TL_account.Password currentPassword;
     private boolean passwordEntered = true;
     private byte[] currentPasswordHash = new byte[0];
     private long currentSecretId;
@@ -154,19 +154,19 @@ public class TwoStepVerificationActivity extends BaseFragment implements Notific
         currentAccount = account;
     }
 
-    public void setPassword(TLRPC.account_Password password) {
+    public void setPassword(org.telegram.tgnet.tl.TL_account.Password password) {
         currentPassword = password;
         passwordEntered = false;
     }
 
-    public TwoStepVerificationActivity(int account, TLRPC.TL_account_password password) {
+    public TwoStepVerificationActivity(int account, org.telegram.tgnet.tl.TL_account.TL_password password) {
         this(account);
         currentPassword = password;
         passwordEntered = currentPasswordHash != null && currentPasswordHash.length > 0 || !currentPassword.has_password;
         initPasswordNewAlgo(currentPassword);
     }
 
-    public void setCurrentPasswordParams(TLRPC.account_Password password, byte[] passwordHash, long secretId, byte[] secret) {
+    public void setCurrentPasswordParams(org.telegram.tgnet.tl.TL_account.Password password, byte[] passwordHash, long secretId, byte[] secret) {
         currentPassword = password;
         currentPasswordHash = passwordHash;
         currentSecret = secret;
@@ -479,7 +479,7 @@ public class TwoStepVerificationActivity extends BaseFragment implements Notific
         }
         AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
         builder.setPositiveButton(LocaleController.getString("CancelPasswordResetYes", R.string.CancelPasswordResetYes), (dialog, which) -> {
-            TLRPC.TL_account_declinePasswordReset req = new TLRPC.TL_account_declinePasswordReset();
+            org.telegram.tgnet.tl.TL_account.declinePasswordReset req = new org.telegram.tgnet.tl.TL_account.declinePasswordReset();
             getConnectionsManager().sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
                 if (response instanceof TLRPC.TL_boolTrue) {
                     currentPassword.pending_reset_date = 0;
@@ -499,10 +499,10 @@ public class TwoStepVerificationActivity extends BaseFragment implements Notific
 
     private void resetPassword() {
         needShowProgress(true);
-        TLRPC.TL_account_resetPassword req = new TLRPC.TL_account_resetPassword();
+        org.telegram.tgnet.tl.TL_account.resetPassword req = new org.telegram.tgnet.tl.TL_account.resetPassword();
         getConnectionsManager().sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
             needHideProgress();
-            if (response instanceof TLRPC.TL_account_resetPasswordOk) {
+            if (response instanceof org.telegram.tgnet.tl.TL_account.resetPasswordOk) {
                 AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
                 builder.setNegativeButton(LocaleController.getString("OK", R.string.OK), null);
                 builder.setTitle(LocaleController.getString("ResetPassword", R.string.ResetPassword));
@@ -511,12 +511,12 @@ public class TwoStepVerificationActivity extends BaseFragment implements Notific
                     getNotificationCenter().postNotificationName(NotificationCenter.didSetOrRemoveTwoStepPassword);
                     finishFragment();
                 });
-            } else if (response instanceof TLRPC.TL_account_resetPasswordRequestedWait) {
-                TLRPC.TL_account_resetPasswordRequestedWait res = (TLRPC.TL_account_resetPasswordRequestedWait) response;
+            } else if (response instanceof org.telegram.tgnet.tl.TL_account.resetPasswordRequestedWait) {
+                org.telegram.tgnet.tl.TL_account.resetPasswordRequestedWait res = (org.telegram.tgnet.tl.TL_account.resetPasswordRequestedWait) response;
                 currentPassword.pending_reset_date = res.until_date;
                 updateBottomButton();
-            } else if (response instanceof TLRPC.TL_account_resetPasswordFailedWait) {
-                TLRPC.TL_account_resetPasswordFailedWait res = (TLRPC.TL_account_resetPasswordFailedWait) response;
+            } else if (response instanceof org.telegram.tgnet.tl.TL_account.resetPasswordFailedWait) {
+                org.telegram.tgnet.tl.TL_account.resetPasswordFailedWait res = (org.telegram.tgnet.tl.TL_account.resetPasswordFailedWait) response;
                 int time = res.retry_date - getConnectionsManager().getCurrentTime();
                 String timeString;
                 if (time > 24 * 60 * 60) {
@@ -669,7 +669,7 @@ public class TwoStepVerificationActivity extends BaseFragment implements Notific
         AndroidUtilities.requestAdjustResize(getParentActivity(), classGuid);
     }
 
-    public void setCurrentPasswordInfo(byte[] hash, TLRPC.account_Password password) {
+    public void setCurrentPasswordInfo(byte[] hash, org.telegram.tgnet.tl.TL_account.Password password) {
         if (hash != null) {
             currentPasswordHash = hash;
         }
@@ -680,7 +680,7 @@ public class TwoStepVerificationActivity extends BaseFragment implements Notific
         delegate = twoStepVerificationActivityDelegate;
     }
 
-    public static boolean canHandleCurrentPassword(TLRPC.account_Password password, boolean login) {
+    public static boolean canHandleCurrentPassword(org.telegram.tgnet.tl.TL_account.Password password, boolean login) {
         if (login) {
             if (password.current_algo instanceof TLRPC.TL_passwordKdfAlgoUnknown) {
                 return false;
@@ -695,7 +695,7 @@ public class TwoStepVerificationActivity extends BaseFragment implements Notific
         return true;
     }
 
-    public static void initPasswordNewAlgo(TLRPC.account_Password password) {
+    public static void initPasswordNewAlgo(org.telegram.tgnet.tl.TL_account.Password password) {
         if (password.new_algo instanceof TLRPC.TL_passwordKdfAlgoSHA256SHA256PBKDF2HMACSHA512iter100000SHA256ModPow) {
             TLRPC.TL_passwordKdfAlgoSHA256SHA256PBKDF2HMACSHA512iter100000SHA256ModPow algo = (TLRPC.TL_passwordKdfAlgoSHA256SHA256PBKDF2HMACSHA512iter100000SHA256ModPow) password.new_algo;
             byte[] salt = new byte[algo.salt1.length + 32];
@@ -719,11 +719,11 @@ public class TwoStepVerificationActivity extends BaseFragment implements Notific
                 listAdapter.notifyDataSetChanged();
             }
         }
-        TLRPC.TL_account_getPassword req = new TLRPC.TL_account_getPassword();
+        org.telegram.tgnet.tl.TL_account.getPassword req = new org.telegram.tgnet.tl.TL_account.getPassword();
         ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
             if (error == null) {
                 loading = false;
-                currentPassword = (TLRPC.account_Password) response;
+                currentPassword = (org.telegram.tgnet.tl.TL_account.Password) response;
                 if (!canHandleCurrentPassword(currentPassword, false)) {
                     AlertsCreator.showUpdateAppAlert(getParentActivity(), LocaleController.getString("UpdateAppAlert", R.string.UpdateAppAlert), true);
                     return;
@@ -911,11 +911,11 @@ public class TwoStepVerificationActivity extends BaseFragment implements Notific
 
     private void clearPassword() {
         final String password = firstPassword;
-        final TLRPC.TL_account_updatePasswordSettings req = new TLRPC.TL_account_updatePasswordSettings();
+        final org.telegram.tgnet.tl.TL_account.updatePasswordSettings req = new org.telegram.tgnet.tl.TL_account.updatePasswordSettings();
         if (currentPasswordHash == null || currentPasswordHash.length == 0) {
             req.password = new TLRPC.TL_inputCheckPasswordEmpty();
         }
-        req.new_settings = new TLRPC.TL_account_passwordInputSettings();
+        req.new_settings = new org.telegram.tgnet.tl.TL_account.passwordInputSettings();
 
         UserConfig.getInstance(currentAccount).resetSavedPassword();
         currentSecret = null;
@@ -929,10 +929,10 @@ public class TwoStepVerificationActivity extends BaseFragment implements Notific
         Utilities.globalQueue.postRunnable(() -> {
             if (req.password == null) {
                 if (currentPassword.current_algo == null) {
-                    TLRPC.TL_account_getPassword getPasswordReq = new TLRPC.TL_account_getPassword();
+                    org.telegram.tgnet.tl.TL_account.getPassword getPasswordReq = new org.telegram.tgnet.tl.TL_account.getPassword();
                     ConnectionsManager.getInstance(currentAccount).sendRequest(getPasswordReq, (response2, error2) -> AndroidUtilities.runOnUIThread(() -> {
                         if (error2 == null) {
-                            currentPassword = (TLRPC.account_Password) response2;
+                            currentPassword = (org.telegram.tgnet.tl.TL_account.Password) response2;
                             initPasswordNewAlgo(currentPassword);
                             NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.didSetOrRemoveTwoStepPassword, currentPassword);
                             clearPassword();
@@ -948,10 +948,10 @@ public class TwoStepVerificationActivity extends BaseFragment implements Notific
 
             RequestDelegate requestDelegate = (response, error) -> AndroidUtilities.runOnUIThread(() -> {
                 if (error != null && "SRP_ID_INVALID".equals(error.text)) {
-                    TLRPC.TL_account_getPassword getPasswordReq = new TLRPC.TL_account_getPassword();
+                    org.telegram.tgnet.tl.TL_account.getPassword getPasswordReq = new org.telegram.tgnet.tl.TL_account.getPassword();
                     ConnectionsManager.getInstance(currentAccount).sendRequest(getPasswordReq, (response2, error2) -> AndroidUtilities.runOnUIThread(() -> {
                         if (error2 == null) {
-                            currentPassword = (TLRPC.account_Password) response2;
+                            currentPassword = (org.telegram.tgnet.tl.TL_account.Password) response2;
                             initPasswordNewAlgo(currentPassword);
                             NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.didSetOrRemoveTwoStepPassword, currentPassword);
                             clearPassword();
@@ -993,7 +993,7 @@ public class TwoStepVerificationActivity extends BaseFragment implements Notific
         return null;
     }
 
-    private boolean checkSecretValues(byte[] passwordBytes, TLRPC.TL_account_passwordSettings passwordSettings) {
+    private boolean checkSecretValues(byte[] passwordBytes, org.telegram.tgnet.tl.TL_account.passwordSettings passwordSettings) {
         if (passwordSettings.secure_settings != null) {
             currentSecret = passwordSettings.secure_settings.secure_secret;
             byte[] passwordHash;
@@ -1013,9 +1013,9 @@ public class TwoStepVerificationActivity extends BaseFragment implements Notific
             System.arraycopy(passwordHash, 32, iv, 0, 16);
             Utilities.aesCbcEncryptionByteArraySafe(currentSecret, key, iv, 0, currentSecret.length, 0, 0);
             if (!PassportActivity.checkSecret(passwordSettings.secure_settings.secure_secret, passwordSettings.secure_settings.secure_secret_id)) {
-                TLRPC.TL_account_updatePasswordSettings req = new TLRPC.TL_account_updatePasswordSettings();
+                org.telegram.tgnet.tl.TL_account.updatePasswordSettings req = new org.telegram.tgnet.tl.TL_account.updatePasswordSettings();
                 req.password = getNewSrpPassword();
-                req.new_settings = new TLRPC.TL_account_passwordInputSettings();
+                req.new_settings = new org.telegram.tgnet.tl.TL_account.passwordInputSettings();
                 req.new_settings.new_secure_settings = new TLRPC.TL_secureSecretSettings();
                 req.new_settings.new_secure_settings.secure_secret = new byte[0];
                 req.new_settings.new_secure_settings.secure_algo = new TLRPC.TL_securePasswordKdfAlgoUnknown();
@@ -1045,7 +1045,7 @@ public class TwoStepVerificationActivity extends BaseFragment implements Notific
 
             needShowProgress();
             Utilities.globalQueue.postRunnable(() -> {
-                final TLRPC.TL_account_getPasswordSettings req = new TLRPC.TL_account_getPasswordSettings();
+                final org.telegram.tgnet.tl.TL_account.getPasswordSettings req = new org.telegram.tgnet.tl.TL_account.getPasswordSettings();
                 final byte[] x_bytes;
                 if (currentPassword.current_algo instanceof TLRPC.TL_passwordKdfAlgoSHA256SHA256PBKDF2HMACSHA512iter100000SHA256ModPow) {
                     TLRPC.TL_passwordKdfAlgoSHA256SHA256PBKDF2HMACSHA512iter100000SHA256ModPow algo = (TLRPC.TL_passwordKdfAlgoSHA256SHA256PBKDF2HMACSHA512iter100000SHA256ModPow) currentPassword.current_algo;
@@ -1057,7 +1057,7 @@ public class TwoStepVerificationActivity extends BaseFragment implements Notific
                 RequestDelegate requestDelegate = (response, error) -> {
                     if (error == null) {
                         Utilities.globalQueue.postRunnable(() -> {
-                            boolean secretOk = checkSecretValues(oldPasswordBytes, (TLRPC.TL_account_passwordSettings) response);
+                            boolean secretOk = checkSecretValues(oldPasswordBytes, (org.telegram.tgnet.tl.TL_account.passwordSettings) response);
                             AndroidUtilities.runOnUIThread(() -> {
                                 if (delegate == null || !secretOk) {
                                     needHideProgress();
@@ -1092,10 +1092,10 @@ public class TwoStepVerificationActivity extends BaseFragment implements Notific
                     } else {
                         AndroidUtilities.runOnUIThread(() -> {
                             if ("SRP_ID_INVALID".equals(error.text)) {
-                                TLRPC.TL_account_getPassword getPasswordReq = new TLRPC.TL_account_getPassword();
+                                org.telegram.tgnet.tl.TL_account.getPassword getPasswordReq = new org.telegram.tgnet.tl.TL_account.getPassword();
                                 ConnectionsManager.getInstance(currentAccount).sendRequest(getPasswordReq, (response2, error2) -> AndroidUtilities.runOnUIThread(() -> {
                                     if (error2 == null) {
-                                        currentPassword = (TLRPC.account_Password) response2;
+                                        currentPassword = (org.telegram.tgnet.tl.TL_account.Password) response2;
                                         initPasswordNewAlgo(currentPassword);
                                         NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.didSetOrRemoveTwoStepPassword, currentPassword);
                                         processDone();

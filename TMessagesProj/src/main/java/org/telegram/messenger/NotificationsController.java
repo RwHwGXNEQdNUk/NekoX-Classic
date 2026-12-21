@@ -4925,7 +4925,7 @@ public class NotificationsController extends BaseController {
             return;
         }
         SharedPreferences preferences = getAccountInstance().getNotificationsSettings();
-        TLRPC.TL_account_updateNotifySettings req = new TLRPC.TL_account_updateNotifySettings();
+        org.telegram.tgnet.tl.TL_account.updateNotifySettings req = new org.telegram.tgnet.tl.TL_account.updateNotifySettings();
         req.settings = new TLRPC.TL_inputPeerNotifySettings();
 
         req.settings.flags |= 1;
@@ -4984,7 +4984,7 @@ public class NotificationsController extends BaseController {
 
     public void updateServerNotificationsSettings(int type) {
         SharedPreferences preferences = getAccountInstance().getNotificationsSettings();
-        TLRPC.TL_account_updateNotifySettings req = new TLRPC.TL_account_updateNotifySettings();
+        org.telegram.tgnet.tl.TL_account.updateNotifySettings req = new org.telegram.tgnet.tl.TL_account.updateNotifySettings();
         req.settings = new TLRPC.TL_inputPeerNotifySettings();
         req.settings.flags = 5;
         String soundDocumentIdPref;

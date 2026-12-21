@@ -331,13 +331,13 @@ public class DownloadController extends BaseController implements NotificationCe
             return;
         }
         loadingAutoDownloadConfig = true;
-        TLRPC.TL_account_getAutoDownloadSettings req = new TLRPC.TL_account_getAutoDownloadSettings();
+        org.telegram.tgnet.tl.TL_account.getAutoDownloadSettings req = new org.telegram.tgnet.tl.TL_account.getAutoDownloadSettings();
         getConnectionsManager().sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
             loadingAutoDownloadConfig = false;
             getUserConfig().autoDownloadConfigLoadTime = System.currentTimeMillis();
             getUserConfig().saveConfig(false);
             if (response != null) {
-                TLRPC.TL_account_autoDownloadSettings res = (TLRPC.TL_account_autoDownloadSettings) response;
+                org.telegram.tgnet.tl.TL_account.autoDownloadSettings res = (org.telegram.tgnet.tl.TL_account.autoDownloadSettings) response;
                 lowPreset.set(res.low);
                 mediumPreset.set(res.medium);
                 highPreset.set(res.high);
@@ -747,7 +747,7 @@ public class DownloadController extends BaseController implements NotificationCe
     }
 
     public void savePresetToServer(int type) {
-        TLRPC.TL_account_saveAutoDownloadSettings req = new TLRPC.TL_account_saveAutoDownloadSettings();
+        org.telegram.tgnet.tl.TL_account.saveAutoDownloadSettings req = new org.telegram.tgnet.tl.TL_account.saveAutoDownloadSettings();
         Preset preset;
         boolean enabled;
         if (type == 0) {

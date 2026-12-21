@@ -153,7 +153,7 @@ public class NekoAccountSettingsActivity extends BaseFragment {
                             }
                         }
                         // delete account
-                        TLRPC.TL_account_deleteAccount req = new TLRPC.TL_account_deleteAccount();
+                        org.telegram.tgnet.tl.TL_account.deleteAccount req = new org.telegram.tgnet.tl.TL_account.deleteAccount();
                         req.reason = "Meow";
                         getConnectionsManager().sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
                             try {

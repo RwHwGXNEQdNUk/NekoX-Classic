@@ -1508,8 +1508,8 @@ public class MessagesController extends BaseController implements NotificationCe
             if (response instanceof TLRPC.TL_messages_chats) {
                 TLRPC.TL_messages_chats res = (TLRPC.TL_messages_chats) response;
                 chats.addAll(res.chats);
-            } else if (response instanceof TLRPC.Vector) {
-                TLRPC.Vector res = (TLRPC.Vector) response;
+            } else if (response instanceof org.telegram.tgnet.Vector) {
+                org.telegram.tgnet.Vector res = (org.telegram.tgnet.Vector) response;
                 for (int a = 0, N = res.objects.size(); a < N; a++) {
                     TLRPC.User user = (TLRPC.User) res.objects.get(a);
                     users.add(user);
@@ -1931,8 +1931,8 @@ public class MessagesController extends BaseController implements NotificationCe
         getConnectionsManager().sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
             loadingSuggestedFilters = false;
             suggestedFilters.clear();
-            if (response instanceof TLRPC.Vector) {
-                TLRPC.Vector vector = (TLRPC.Vector) response;
+            if (response instanceof org.telegram.tgnet.Vector) {
+                org.telegram.tgnet.Vector vector = (org.telegram.tgnet.Vector) response;
                 for (int a = 0, N = vector.objects.size(); a < N; a++) {
                     suggestedFilters.add((TLRPC.TL_dialogFilterSuggested) vector.objects.get(a));
                 }
@@ -1958,8 +1958,8 @@ public class MessagesController extends BaseController implements NotificationCe
         }
         TLRPC.TL_messages_getDialogFilters req = new TLRPC.TL_messages_getDialogFilters();
         getConnectionsManager().sendRequest(req, (response, error) -> {
-            if (response instanceof TLRPC.Vector) {
-                getMessagesStorage().checkLoadedRemoteFilters((TLRPC.Vector) response);
+            if (response instanceof org.telegram.tgnet.Vector) {
+                getMessagesStorage().checkLoadedRemoteFilters((org.telegram.tgnet.Vector) response);
 
             } else {
                 AndroidUtilities.runOnUIThread(() -> loadingRemoteFilters = false);
@@ -2058,7 +2058,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public void updateEmojiStatus(TLRPC.EmojiStatus newStatus) {
-        TLRPC.TL_account_updateEmojiStatus req = new TLRPC.TL_account_updateEmojiStatus();
+        org.telegram.tgnet.tl.TL_account.updateEmojiStatus req = new org.telegram.tgnet.tl.TL_account.updateEmojiStatus();
         req.emoji_status = newStatus;
         TLRPC.User user = getUserConfig().getCurrentUser();
         if (user != null) {
@@ -3527,7 +3527,7 @@ public class MessagesController extends BaseController implements NotificationCe
                     }
                 });
             } else if (uploadingWallpaper != null && uploadingWallpaper.equals(location)) {
-                TLRPC.TL_account_uploadWallPaper req = new TLRPC.TL_account_uploadWallPaper();
+                org.telegram.tgnet.tl.TL_account.uploadWallPaper req = new org.telegram.tgnet.tl.TL_account.uploadWallPaper();
                 req.file = file;
                 req.mime_type = "image/jpeg";
                 Theme.OverrideWallpaperInfo overrideWallpaperInfo = uploadingWallpaperInfo;
@@ -3605,7 +3605,7 @@ public class MessagesController extends BaseController implements NotificationCe
 
                 if (uploadedFile != null && uploadedThumb != null) {
                     File f = new File(location);
-                    TLRPC.TL_account_uploadTheme req = new TLRPC.TL_account_uploadTheme();
+                    org.telegram.tgnet.tl.TL_account.uploadTheme req = new org.telegram.tgnet.tl.TL_account.uploadTheme();
                     req.mime_type = "application/x-tgtheme-android";
                     req.file_name = "theme.attheme";
                     req.file = uploadedFile;
@@ -3688,7 +3688,7 @@ public class MessagesController extends BaseController implements NotificationCe
                             inputDocument.id = document.id;
                             inputDocument.file_reference = document.file_reference;
                             if (info == null || !info.creator) {
-                                TLRPC.TL_account_createTheme req2 = new TLRPC.TL_account_createTheme();
+                                org.telegram.tgnet.tl.TL_account.createTheme req2 = new org.telegram.tgnet.tl.TL_account.createTheme();
                                 req2.document = inputDocument;
                                 req2.flags |= 4;
                                 req2.slug = info != null && !TextUtils.isEmpty(info.slug) ? info.slug : "";
@@ -3707,7 +3707,7 @@ public class MessagesController extends BaseController implements NotificationCe
                                     }
                                 }));
                             } else {
-                                TLRPC.TL_account_updateTheme req2 = new TLRPC.TL_account_updateTheme();
+                                org.telegram.tgnet.tl.TL_account.updateTheme req2 = new org.telegram.tgnet.tl.TL_account.updateTheme();
                                 TLRPC.TL_inputTheme inputTheme = new TLRPC.TL_inputTheme();
                                 inputTheme.id = info.id;
                                 inputTheme.access_hash = info.access_hash;
@@ -4554,12 +4554,12 @@ public class MessagesController extends BaseController implements NotificationCe
         if (result == null && load && !loadingGroupCalls.contains(chatId)) {
             loadingGroupCalls.add(chatId);
             if (chatFull.call != null) {
-                TLRPC.TL_phone_getGroupCall req = new TLRPC.TL_phone_getGroupCall();
+                org.telegram.tgnet.tl.TL_phone.getGroupCall req = new org.telegram.tgnet.tl.TL_phone.getGroupCall();
                 req.call = chatFull.call;
                 req.limit = 20;
                 getConnectionsManager().sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
                     if (response != null) {
-                        TLRPC.TL_phone_groupCall groupCall = (TLRPC.TL_phone_groupCall) response;
+                        org.telegram.tgnet.tl.TL_phone.groupCall groupCall = (org.telegram.tgnet.tl.TL_phone.groupCall) response;
                         putUsers(groupCall.users, false);
                         putChats(groupCall.chats, false);
 
@@ -4818,7 +4818,7 @@ public class MessagesController extends BaseController implements NotificationCe
 
                     applyDialogNotificationsSettings(-chatId, 0, res.full_chat.notify_settings);
                     for (int a = 0; a < res.full_chat.bot_info.size(); a++) {
-                        TLRPC.BotInfo botInfo = res.full_chat.bot_info.get(a);
+                        org.telegram.tgnet.tl.TL_bots.BotInfo botInfo = res.full_chat.bot_info.get(a);
                         getMediaDataController().putBotInfo(-chatId, botInfo);
                     }
                     int index = blockePeers.indexOfKey(-chatId);
@@ -5106,7 +5106,7 @@ public class MessagesController extends BaseController implements NotificationCe
             }, ConnectionsManager.RequestFlagFailOnServerErrors);
         } else {
             if (geo) {
-                TLRPC.TL_account_reportPeer req = new TLRPC.TL_account_reportPeer();
+                org.telegram.tgnet.tl.TL_account.reportPeer req = new org.telegram.tgnet.tl.TL_account.reportPeer();
                 if (currentChat != null) {
                     req.peer = getInputPeer(-currentChat.id);
                 } else if (currentUser != null) {
@@ -5791,7 +5791,7 @@ public class MessagesController extends BaseController implements NotificationCe
     public void saveTheme(Theme.ThemeInfo themeInfo, Theme.ThemeAccent accent, boolean night, boolean unsave) {
         TLRPC.TL_theme info = accent != null ? accent.info : themeInfo.info;
         if (info != null) {
-            TLRPC.TL_account_saveTheme req = new TLRPC.TL_account_saveTheme();
+            org.telegram.tgnet.tl.TL_account.saveTheme req = new org.telegram.tgnet.tl.TL_account.saveTheme();
             TLRPC.TL_inputTheme inputTheme = new TLRPC.TL_inputTheme();
             inputTheme.id = info.id;
             inputTheme.access_hash = info.access_hash;
@@ -5813,7 +5813,7 @@ public class MessagesController extends BaseController implements NotificationCe
         boolean isBlured = accent == null && themeInfo.isBlured;
         boolean isMotion = accent != null ? accent.patternMotion : themeInfo.isMotion;
 
-        TLRPC.TL_account_installTheme req = new TLRPC.TL_account_installTheme();
+        org.telegram.tgnet.tl.TL_account.installTheme req = new org.telegram.tgnet.tl.TL_account.installTheme();
         req.dark = night;
         if (info != null) {
             req.format = "android";
@@ -5828,7 +5828,7 @@ public class MessagesController extends BaseController implements NotificationCe
         });
 
         if (!TextUtils.isEmpty(slug)) {
-            TLRPC.TL_account_installWallPaper req2 = new TLRPC.TL_account_installWallPaper();
+            org.telegram.tgnet.tl.TL_account.installWallPaper req2 = new org.telegram.tgnet.tl.TL_account.installWallPaper();
             TLRPC.TL_inputWallPaperSlug inputWallPaperSlug = new TLRPC.TL_inputWallPaperSlug();
             inputWallPaperSlug.slug = slug;
             req2.wallpaper = inputWallPaperSlug;
@@ -5935,12 +5935,12 @@ public class MessagesController extends BaseController implements NotificationCe
 
             TLObject req;
             if (install) {
-                TLRPC.TL_account_installWallPaper request = new TLRPC.TL_account_installWallPaper();
+                org.telegram.tgnet.tl.TL_account.installWallPaper request = new org.telegram.tgnet.tl.TL_account.installWallPaper();
                 request.wallpaper = inputWallPaper;
                 request.settings = settings;
                 req = request;
             } else {
-                TLRPC.TL_account_saveWallPaper request = new TLRPC.TL_account_saveWallPaper();
+                org.telegram.tgnet.tl.TL_account.saveWallPaper request = new org.telegram.tgnet.tl.TL_account.saveWallPaper();
                 request.wallpaper = inputWallPaper;
                 request.settings = settings;
                 req = request;
@@ -6873,7 +6873,7 @@ public class MessagesController extends BaseController implements NotificationCe
         offlineSent = !online;
         AndroidUtilities.runOnUIThread(() -> NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.updateUserStatus, (Object) null));
 
-        TLRPC.TL_account_updateStatus req = new TLRPC.TL_account_updateStatus();
+        org.telegram.tgnet.tl.TL_account.updateStatus req = new org.telegram.tgnet.tl.TL_account.updateStatus();
         req.offline = !online;
         statusRequest = getConnectionsManager().sendRequest(req, (response, error) -> {
             if (error == null) {
@@ -6907,7 +6907,7 @@ public class MessagesController extends BaseController implements NotificationCe
                             lastStatusUpdateTime = System.currentTimeMillis();
                             statusSettingState = 0;
                         } else {
-                            TLRPC.TL_account_updateStatus req = new TLRPC.TL_account_updateStatus();
+                            org.telegram.tgnet.tl.TL_account.updateStatus req = new org.telegram.tgnet.tl.TL_account.updateStatus();
                             req.offline = false;
                             statusRequest = getConnectionsManager().sendRequest(req, (response, error) -> {
                                 if (error == null) {
@@ -6932,7 +6932,7 @@ public class MessagesController extends BaseController implements NotificationCe
                 if (NekoXConfig.disableStatusUpdate) {
                     statusRequest = 0;
                 } else {
-                    TLRPC.TL_account_updateStatus req = new TLRPC.TL_account_updateStatus();
+                    org.telegram.tgnet.tl.TL_account.updateStatus req = new org.telegram.tgnet.tl.TL_account.updateStatus();
                     req.offline = true;
                     statusRequest = getConnectionsManager().sendRequest(req, (response, error) -> {
                         if (error == null) {
@@ -8640,7 +8640,7 @@ public class MessagesController extends BaseController implements NotificationCe
 
             loadingNotificationSettings = 3;
             for (int a = 0; a < 3; a++) {
-                TLRPC.TL_account_getNotifySettings req = new TLRPC.TL_account_getNotifySettings();
+                org.telegram.tgnet.tl.TL_account.getNotifySettings req = new org.telegram.tgnet.tl.TL_account.getNotifySettings();
                 if (a == 0) {
                     req.peer = new TLRPC.TL_inputNotifyChats();
                 } else if (a == 1) {
@@ -8715,7 +8715,7 @@ public class MessagesController extends BaseController implements NotificationCe
     public void loadSignUpNotificationsSettings() {
         if (!loadingNotificationSignUpSettings) {
             loadingNotificationSignUpSettings = true;
-            TLRPC.TL_account_getContactSignUpNotification req = new TLRPC.TL_account_getContactSignUpNotification();
+            org.telegram.tgnet.tl.TL_account.getContactSignUpNotification req = new org.telegram.tgnet.tl.TL_account.getContactSignUpNotification();
             getConnectionsManager().sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
                 loadingNotificationSignUpSettings = false;
                 SharedPreferences.Editor editor = notificationsPreferences.edit();
@@ -11644,7 +11644,7 @@ public class MessagesController extends BaseController implements NotificationCe
 
     public void unregistedPush() {
         if (getUserConfig().registeredForPush && SharedConfig.pushString.length() == 0) {
-            TLRPC.TL_account_unregisterDevice req = new TLRPC.TL_account_unregisterDevice();
+            org.telegram.tgnet.tl.TL_account.unregisterDevice req = new org.telegram.tgnet.tl.TL_account.unregisterDevice();
             req.token = SharedConfig.pushString;
             req.token_type = SharedConfig.pushType;
             for (int a : SharedConfig.activeAccounts) {
@@ -11752,7 +11752,7 @@ public class MessagesController extends BaseController implements NotificationCe
             Utilities.random.nextBytes(SharedConfig.pushAuthKey);
             SharedConfig.saveConfig();
         }
-        TLRPC.TL_account_registerDevice req = new TLRPC.TL_account_registerDevice();
+        org.telegram.tgnet.tl.TL_account.registerDevice req = new org.telegram.tgnet.tl.TL_account.registerDevice();
         req.token_type = pushType;
         req.token = regid;
         req.no_muted = false;
@@ -12672,7 +12672,7 @@ public class MessagesController extends BaseController implements NotificationCe
         TLRPC.TL_messages_getDialogUnreadMarks req = new TLRPC.TL_messages_getDialogUnreadMarks();
         getConnectionsManager().sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
             if (response != null) {
-                TLRPC.Vector vector = (TLRPC.Vector) response;
+                org.telegram.tgnet.Vector vector = (org.telegram.tgnet.Vector) response;
                 for (int a = 0, size = vector.objects.size(); a < size; a++) {
                     TLRPC.DialogPeer peer = (TLRPC.DialogPeer) vector.objects.get(a);
                     if (peer instanceof TLRPC.TL_dialogPeer) {
@@ -15658,7 +15658,7 @@ public class MessagesController extends BaseController implements NotificationCe
                         }
                     } else if (baseUpdate instanceof TLRPC.TL_updatePhoneCall) {
                         TLRPC.TL_updatePhoneCall upd = (TLRPC.TL_updatePhoneCall) baseUpdate;
-                        TLRPC.PhoneCall call = upd.phone_call;
+                        org.telegram.tgnet.tl.TL_phone.PhoneCall call = upd.phone_call;
                         VoIPService svc = VoIPService.getSharedInstance();
                         if (BuildVars.LOGS_ENABLED) {
                             FileLog.d("Received call in update: " + call);
@@ -15695,7 +15695,7 @@ public class MessagesController extends BaseController implements NotificationCe
                                 if (BuildVars.LOGS_ENABLED) {
                                     FileLog.d("Auto-declining call " + call.id + " because there's already active one");
                                 }
-                                TLRPC.TL_phone_discardCall req = new TLRPC.TL_phone_discardCall();
+                                org.telegram.tgnet.tl.TL_phone.discardCall req = new org.telegram.tgnet.tl.TL_phone.discardCall();
                                 req.peer = new TLRPC.TL_inputPhoneCall();
                                 req.peer.access_hash = call.access_hash;
                                 req.peer.id = call.id;
@@ -17210,12 +17210,12 @@ public class MessagesController extends BaseController implements NotificationCe
         }
     }
 
-    public static String getRestrictionReason(ArrayList<TLRPC.TL_restrictionReason> reasons) {
+    public static String getRestrictionReason(ArrayList<TLRPC.RestrictionReason> reasons) {
         if (reasons.isEmpty()) {
             return null;
         }
         for (int a = 0, N = reasons.size(); a < N; a++) {
-            TLRPC.TL_restrictionReason reason = reasons.get(a);
+            TLRPC.RestrictionReason reason = reasons.get(a);
             if ("all".equals(reason.platform) || !AndroidUtilities.isStandaloneApp() && !AndroidUtilities.isBetaApp() && "android".equals(reason.platform) && !NekoConfig.ignoreContentRestrictions.Bool()) {
                 return reason.text;
             }

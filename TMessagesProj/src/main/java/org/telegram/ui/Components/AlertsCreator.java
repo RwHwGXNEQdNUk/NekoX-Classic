@@ -274,7 +274,7 @@ public class AlertsCreator {
             } else {
                 showSimpleAlert(fragment, LocaleController.getString("ImportErrorTitle", R.string.ImportErrorTitle), LocaleController.getString("ErrorOccurred", R.string.ErrorOccurred) + "\n" + error.text);
             }
-        } else if (request instanceof TLRPC.TL_account_saveSecureValue || request instanceof TLRPC.TL_account_getAuthorizationForm) {
+        } else if (request instanceof org.telegram.tgnet.tl.TL_account.saveSecureValue || request instanceof org.telegram.tgnet.tl.TL_account.getAuthorizationForm) {
             if (error.text.contains("PHONE_NUMBER_INVALID")) {
                 showSimpleAlert(fragment, LocaleController.getString("InvalidPhoneNumber", R.string.InvalidPhoneNumber));
             } else if (error.text.startsWith("FLOOD_WAIT")) {
@@ -293,7 +293,7 @@ public class AlertsCreator {
                 request instanceof TLRPC.TL_messages_editChatDefaultBannedRights ||
                 request instanceof TLRPC.TL_messages_editChatAdmin ||
                 request instanceof TLRPC.TL_messages_migrateChat ||
-                request instanceof TLRPC.TL_phone_inviteToGroupCall) {
+                request instanceof org.telegram.tgnet.tl.TL_phone.inviteToGroupCall) {
             if (fragment != null && error.text.equals("CHANNELS_TOO_MUCH")) {
                 if (fragment.getParentActivity() != null) {
                     fragment.showDialog(new LimitReachedBottomSheet(fragment, fragment.getParentActivity(), LimitReachedBottomSheet.TYPE_TO0_MANY_COMMUNITIES, currentAccount));
@@ -436,7 +436,7 @@ public class AlertsCreator {
             if (fragment != null && fragment.getParentActivity() != null) {
                 Toast.makeText(fragment.getParentActivity(), LocaleController.getString("ErrorOccurred", R.string.ErrorOccurred) + "\n" + error.text, Toast.LENGTH_SHORT).show();
             }
-        } else if (request instanceof TLRPC.TL_account_confirmPhone || request instanceof TLRPC.TL_account_verifyPhone || request instanceof TLRPC.TL_account_verifyEmail) {
+        } else if (request instanceof org.telegram.tgnet.tl.TL_account.confirmPhone || request instanceof org.telegram.tgnet.tl.TL_account.verifyPhone || request instanceof org.telegram.tgnet.tl.TL_account.verifyEmail) {
             if (error.text.contains("PHONE_CODE_EMPTY") || error.text.contains("PHONE_CODE_INVALID") || error.text.contains("CODE_INVALID") || error.text.contains("CODE_EMPTY")) {
                 return showSimpleAlert(fragment, LocaleController.getString("InvalidCode", R.string.InvalidCode));
             } else if (error.text.contains("PHONE_CODE_EXPIRED") || error.text.contains("EMAIL_VERIFY_EXPIRED")) {
@@ -458,7 +458,7 @@ public class AlertsCreator {
             } else if (error.code != -1000) {
                 return showSimpleAlert(fragment, LocaleController.getString("ErrorOccurred", R.string.ErrorOccurred) + "\n" + error.text);
             }
-        } else if (request instanceof TLRPC.TL_account_sendConfirmPhoneCode) {
+        } else if (request instanceof org.telegram.tgnet.tl.TL_account.sendConfirmPhoneCode) {
             if (error.code == 400) {
                 return showSimpleAlert(fragment, LocaleController.getString("CancelLinkExpired", R.string.CancelLinkExpired));
             } else {
@@ -468,7 +468,7 @@ public class AlertsCreator {
                     return showSimpleAlert(fragment, LocaleController.getString("ErrorOccurred", R.string.ErrorOccurred));
                 }
             }
-        } else if (request instanceof TLRPC.TL_account_changePhone) {
+        } else if (request instanceof org.telegram.tgnet.tl.TL_account.changePhone) {
             if (error.text.contains("PHONE_NUMBER_INVALID")) {
                 showSimpleAlert(fragment, LocaleController.getString("InvalidPhoneNumber", R.string.InvalidPhoneNumber));
             } else if (error.text.contains("PHONE_CODE_EMPTY") || error.text.contains("PHONE_CODE_INVALID")) {
@@ -482,7 +482,7 @@ public class AlertsCreator {
             } else {
                 showSimpleAlert(fragment, error.text);
             }
-        } else if (request instanceof TLRPC.TL_account_sendChangePhoneCode) {
+        } else if (request instanceof org.telegram.tgnet.tl.TL_account.sendChangePhoneCode) {
             if (error.text.contains("PHONE_NUMBER_INVALID")) {
                 LoginActivity.needShowInvalidAlert(fragment, (String) args[0], false);
             } else if (error.text.contains("PHONE_CODE_EMPTY") || error.text.contains("PHONE_CODE_INVALID")) {
@@ -498,7 +498,7 @@ public class AlertsCreator {
             } else {
                 showSimpleAlert(fragment, LocaleController.getString("ErrorOccurred", R.string.ErrorOccurred));
             }
-        } else if (request instanceof TLRPC.TL_account_updateUsername) {
+        } else if (request instanceof org.telegram.tgnet.tl.TL_account.updateUsername) {
             switch (error.text) {
                 case "USERNAME_INVALID":
                     showSimpleAlert(fragment, LocaleController.getString("UsernameInvalid", R.string.UsernameInvalid));
@@ -516,7 +516,7 @@ public class AlertsCreator {
             } else {
                 showSimpleAlert(fragment, LocaleController.getString("ErrorOccurred", R.string.ErrorOccurred) + "\n" + error.text);
             }
-        } else if (request instanceof TLRPC.TL_account_getPassword || request instanceof TLRPC.TL_account_getTmpPassword) {
+        } else if (request instanceof org.telegram.tgnet.tl.TL_account.getPassword || request instanceof org.telegram.tgnet.tl.TL_account.getTmpPassword) {
             if (error.text.startsWith("FLOOD_WAIT")) {
                 showSimpleToast(fragment, getFloodWaitString(error.text));
             } else {
@@ -1969,7 +1969,7 @@ public class AlertsCreator {
                     NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.userInfoDidLoad, peerId, userFull);
                 }
 
-                final TLRPC.TL_account_updateProfile req = new TLRPC.TL_account_updateProfile();
+                final org.telegram.tgnet.tl.TL_account.updateProfile req = new org.telegram.tgnet.tl.TL_account.updateProfile();
                 req.about = newName;
                 req.flags |= 4;
                 NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.showBulletin, Bulletin.TYPE_BIO_CHANGED, peerId);
@@ -2104,7 +2104,7 @@ public class AlertsCreator {
                     dialogInterface.dismiss();
                     return;
                 }
-                TLRPC.TL_account_updateProfile req = new TLRPC.TL_account_updateProfile();
+                org.telegram.tgnet.tl.TL_account.updateProfile req = new org.telegram.tgnet.tl.TL_account.updateProfile();
                 req.flags = 3;
                 currentUser.first_name = req.first_name = newFirst;
                 currentUser.last_name = req.last_name = newLast;
@@ -4152,7 +4152,7 @@ public class AlertsCreator {
                 }
                 req = request;
             } else {
-                TLRPC.TL_account_reportPeer request = new TLRPC.TL_account_reportPeer();
+                org.telegram.tgnet.tl.TL_account.reportPeer request = new org.telegram.tgnet.tl.TL_account.reportPeer();
                 request.peer = peer;
                 request.message = "";
                 if (type == REPORT_TYPE_SPAM) {

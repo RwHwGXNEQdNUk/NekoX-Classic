@@ -2400,7 +2400,7 @@ public class ContactsController extends BaseController {
             if (error == null) {
                 AndroidUtilities.runOnUIThread(() -> {
                     editor.remove("needGetStatuses").commit();
-                    TLRPC.Vector vector = (TLRPC.Vector) response;
+                    org.telegram.tgnet.Vector vector = (org.telegram.tgnet.Vector) response;
                     if (!vector.objects.isEmpty()) {
                         ArrayList<TLRPC.User> dbUsersStatus = new ArrayList<>();
                         for (Object object : vector.objects) {
@@ -2436,7 +2436,7 @@ public class ContactsController extends BaseController {
     public void loadPrivacySettings() {
         if (loadingDeleteInfo == 0) {
             loadingDeleteInfo = 1;
-            TLRPC.TL_account_getAccountTTL req = new TLRPC.TL_account_getAccountTTL();
+            org.telegram.tgnet.tl.TL_account.getAccountTTL req = new org.telegram.tgnet.tl.TL_account.getAccountTTL();
             getConnectionsManager().sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
                 if (error == null) {
                     TLRPC.TL_accountDaysTTL ttl = (TLRPC.TL_accountDaysTTL) response;
@@ -2450,7 +2450,7 @@ public class ContactsController extends BaseController {
         }
         if (loadingGlobalSettings == 0) {
             loadingGlobalSettings = 1;
-            TLRPC.TL_account_getGlobalPrivacySettings req = new TLRPC.TL_account_getGlobalPrivacySettings();
+            org.telegram.tgnet.tl.TL_account.getGlobalPrivacySettings req = new org.telegram.tgnet.tl.TL_account.getGlobalPrivacySettings();
             getConnectionsManager().sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
                 if (error == null) {
                     globalPrivacySettings = (TLRPC.TL_globalPrivacySettings) response;
@@ -2468,7 +2468,7 @@ public class ContactsController extends BaseController {
             loadingPrivacyInfo[a] = 1;
             final int num = a;
 
-            TLRPC.TL_account_getPrivacy req = new TLRPC.TL_account_getPrivacy();
+            org.telegram.tgnet.tl.TL_account.getPrivacy req = new org.telegram.tgnet.tl.TL_account.getPrivacy();
 
             switch (num) {
                 case PRIVACY_RULES_TYPE_LASTSEEN:
@@ -2503,7 +2503,7 @@ public class ContactsController extends BaseController {
 
             getConnectionsManager().sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
                 if (error == null) {
-                    TLRPC.TL_account_privacyRules rules = (TLRPC.TL_account_privacyRules) response;
+                    org.telegram.tgnet.tl.TL_account.privacyRules rules = (org.telegram.tgnet.tl.TL_account.privacyRules) response;
                     getMessagesController().putUsers(rules.users, false);
                     getMessagesController().putChats(rules.chats, false);
 

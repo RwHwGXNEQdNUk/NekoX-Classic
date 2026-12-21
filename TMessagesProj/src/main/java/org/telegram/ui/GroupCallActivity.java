@@ -1856,7 +1856,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
                                 chatFull.call = null;
                                 accountInstance.getNotificationCenter().postNotificationName(NotificationCenter.groupCallUpdated, currentChat.id, call.call.id, false);
                             }
-                            TLRPC.TL_phone_discardGroupCall req = new TLRPC.TL_phone_discardGroupCall();
+                            org.telegram.tgnet.tl.TL_phone.discardGroupCall req = new org.telegram.tgnet.tl.TL_phone.discardGroupCall();
                             req.call = call.getInputGroupCall();
                             accountInstance.getConnectionsManager().sendRequest(req, (response, error) -> {
                                 if (response instanceof TLRPC.TL_updates) {
@@ -2115,7 +2115,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
                                     chatFull.flags |= 67108864;
                                 }
                             }
-                            TLRPC.TL_phone_saveDefaultGroupCallJoinAs req = new TLRPC.TL_phone_saveDefaultGroupCallJoinAs();
+                            org.telegram.tgnet.tl.TL_phone.saveDefaultGroupCallJoinAs req = new org.telegram.tgnet.tl.TL_phone.saveDefaultGroupCallJoinAs();
                             req.peer = MessagesController.getInputPeer(currentChat);
                             req.join_as = peer1;
                             accountInstance.getConnectionsManager().sendRequest(req, (response, error) -> {
@@ -4250,7 +4250,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
                     if (!NekoConfig.disableVibration.Bool())
                         v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
                     startingGroupCall = true;
-                    TLRPC.TL_phone_startScheduledGroupCall req = new TLRPC.TL_phone_startScheduledGroupCall();
+                    org.telegram.tgnet.tl.TL_phone.startScheduledGroupCall req = new org.telegram.tgnet.tl.TL_phone.startScheduledGroupCall();
                     req.call = call.getInputGroupCall();
                     accountInstance.getConnectionsManager().sendRequest(req, (response, error) -> {
                         if (response != null) {
@@ -4263,7 +4263,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
                             reminderHintView.hide();
                         }
                     }
-                    TLRPC.TL_phone_toggleGroupCallStartSubscription req = new TLRPC.TL_phone_toggleGroupCallStartSubscription();
+                    org.telegram.tgnet.tl.TL_phone.toggleGroupCallStartSubscription req = new org.telegram.tgnet.tl.TL_phone.toggleGroupCallStartSubscription();
                     req.call = call.getInputGroupCall();
                     call.call.schedule_start_subscribed = !call.call.schedule_start_subscribed;
                     req.subscribed = call.call.schedule_start_subscribed;
@@ -5039,7 +5039,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
                 scheduleStartAt = (int) (calendar.getTimeInMillis() / 1000);
                 updateScheduleUI(false);
 
-                TLRPC.TL_phone_createGroupCall req = new TLRPC.TL_phone_createGroupCall();
+                org.telegram.tgnet.tl.TL_phone.createGroupCall req = new org.telegram.tgnet.tl.TL_phone.createGroupCall();
                 req.peer = MessagesController.getInputPeer(chat);
                 req.random_id = Utilities.random.nextInt();
                 req.schedule_date = scheduleStartAt;
@@ -5930,12 +5930,12 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
             }
             for (int a = 0; a < 2; a++) {
                 int num = a;
-                TLRPC.TL_phone_exportGroupCallInvite req = new TLRPC.TL_phone_exportGroupCallInvite();
+                org.telegram.tgnet.tl.TL_phone.exportGroupCallInvite req = new org.telegram.tgnet.tl.TL_phone.exportGroupCallInvite();
                 req.call = call.getInputGroupCall();
                 req.can_self_unmute = a == 1;
                 accountInstance.getConnectionsManager().sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
-                    if (response instanceof TLRPC.TL_phone_exportedGroupCallInvite) {
-                        TLRPC.TL_phone_exportedGroupCallInvite invite = (TLRPC.TL_phone_exportedGroupCallInvite) response;
+                    if (response instanceof org.telegram.tgnet.tl.TL_phone.exportedGroupCallInvite) {
+                        org.telegram.tgnet.tl.TL_phone.exportedGroupCallInvite invite = (org.telegram.tgnet.tl.TL_phone.exportedGroupCallInvite) response;
                         invites[num] = invite.link;
                     } else {
                         invites[num] = "";
@@ -6031,7 +6031,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
             return;
         }
         final AlertDialog[] progressDialog = new AlertDialog[]{new AlertDialog(getContext(), AlertDialog.ALERT_TYPE_SPINNER)};
-        TLRPC.TL_phone_inviteToGroupCall req = new TLRPC.TL_phone_inviteToGroupCall();
+        org.telegram.tgnet.tl.TL_phone.inviteToGroupCall req = new org.telegram.tgnet.tl.TL_phone.inviteToGroupCall();
         req.call = call.getInputGroupCall();
         TLRPC.TL_inputUser inputUser = new TLRPC.TL_inputUser();
         inputUser.user_id = user.id;
@@ -8330,7 +8330,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
     }
 
     private void toggleAdminSpeak() {
-        TLRPC.TL_phone_toggleGroupCallSettings req = new TLRPC.TL_phone_toggleGroupCallSettings();
+        org.telegram.tgnet.tl.TL_phone.toggleGroupCallSettings req = new org.telegram.tgnet.tl.TL_phone.toggleGroupCallSettings();
         req.call = call.getInputGroupCall();
         req.join_muted = call.call.join_muted;
         req.flags |= 1;

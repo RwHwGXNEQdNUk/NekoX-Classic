@@ -248,7 +248,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 	private boolean switchingStream;
 	private boolean switchingAccount;
 
-	public TLRPC.PhoneCall privateCall;
+	public org.telegram.tgnet.tl.TL_phone.PhoneCall privateCall;
 	public ChatObject.Call groupCall;
 
 	public boolean currentGroupModeStreaming;
@@ -303,7 +303,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 	private long keyFingerprint;
 	private boolean forceRating;
 
-	public static TLRPC.PhoneCall callIShouldHavePutIntoIntent;
+	public static org.telegram.tgnet.tl.TL_phone.PhoneCall callIShouldHavePutIntoIntent;
 
 	public static NativeInstance.AudioLevelsCallback audioLevelsCallback;
 
@@ -312,7 +312,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 	private long lastTypingTimeSend;
 
 	private boolean endCallAfterRequest;
-	private ArrayList<TLRPC.PhoneCall> pendingUpdates = new ArrayList<>();
+	private ArrayList<org.telegram.tgnet.tl.TL_phone.PhoneCall> pendingUpdates = new ArrayList<>();
 	private Runnable delayedStartOutgoingCall;
 
 	private boolean startedRinging;
@@ -889,7 +889,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 					chatFull.call = null;
 					NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.groupCallUpdated, chat.id, groupCall.call.id, false);
 				}
-				TLRPC.TL_phone_discardGroupCall req = new TLRPC.TL_phone_discardGroupCall();
+				org.telegram.tgnet.tl.TL_phone.discardGroupCall req = new org.telegram.tgnet.tl.TL_phone.discardGroupCall();
 				req.call = groupCall.getInputGroupCall();
 				ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> {
 					if (response instanceof TLRPC.TL_updates) {
@@ -898,7 +898,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 					}
 				});
 			} else {
-				TLRPC.TL_phone_leaveGroupCall req = new TLRPC.TL_phone_leaveGroupCall();
+				org.telegram.tgnet.tl.TL_phone.leaveGroupCall req = new org.telegram.tgnet.tl.TL_phone.leaveGroupCall();
 				req.call = groupCall.getInputGroupCall();
 				req.source = mySource[CAPTURE_DEVICE_CAMERA];
 				ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> {
@@ -959,7 +959,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 					g_a = correctedAuth;
 				}
 
-				TLRPC.TL_phone_requestCall reqCall = new TLRPC.TL_phone_requestCall();
+				org.telegram.tgnet.tl.TL_phone.requestCall reqCall = new org.telegram.tgnet.tl.TL_phone.requestCall();
 				reqCall.user_id = MessagesController.getInstance(currentAccount).getInputUser(user);
 				reqCall.protocol = new TLRPC.TL_phoneCallProtocol();
 				reqCall.video = videoCall;
@@ -974,7 +974,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 
 				ConnectionsManager.getInstance(currentAccount).sendRequest(reqCall, (response12, error12) -> AndroidUtilities.runOnUIThread(() -> {
 					if (error12 == null) {
-						privateCall = ((TLRPC.TL_phone_phoneCall) response12).phone_call;
+						privateCall = ((org.telegram.tgnet.tl.TL_phone.TL_phoneCall) response12).phone_call;
 						a_or_b = salt1;
 						dispatchStateChanged(STATE_WAITING);
 						if (endCallAfterRequest) {
@@ -982,14 +982,14 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 							return;
 						}
 						if (pendingUpdates.size() > 0 && privateCall != null) {
-							for (TLRPC.PhoneCall call : pendingUpdates) {
+							for (org.telegram.tgnet.tl.TL_phone.PhoneCall call : pendingUpdates) {
 								onCallUpdated(call);
 							}
 							pendingUpdates.clear();
 						}
 						timeoutRunnable = () -> {
 							timeoutRunnable = null;
-							TLRPC.TL_phone_discardCall req1 = new TLRPC.TL_phone_discardCall();
+							org.telegram.tgnet.tl.TL_phone.discardCall req1 = new org.telegram.tgnet.tl.TL_phone.discardCall();
 							req1.peer = new TLRPC.TL_inputPhoneCall();
 							req1.peer.access_hash = privateCall.access_hash;
 							req1.peer.id = privateCall.id;
@@ -1047,7 +1047,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 				return;
 			}
 		}
-		TLRPC.TL_phone_receivedCall req = new TLRPC.TL_phone_receivedCall();
+		org.telegram.tgnet.tl.TL_phone.receivedCall req = new org.telegram.tgnet.tl.TL_phone.receivedCall();
 		req.peer = new TLRPC.TL_inputPhoneCall();
 		req.peer.id = privateCall.id;
 		req.peer.access_hash = privateCall.access_hash;
@@ -1211,7 +1211,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 		if (groupCall == null || videoState[CAPTURE_DEVICE_SCREEN] != Instance.VIDEO_STATE_ACTIVE) {
 			return;
 		}
-		TLRPC.TL_phone_leaveGroupCallPresentation req = new TLRPC.TL_phone_leaveGroupCallPresentation();
+		org.telegram.tgnet.tl.TL_phone.leaveGroupCallPresentation req = new org.telegram.tgnet.tl.TL_phone.leaveGroupCallPresentation();
 		req.call = groupCall.getInputGroupCall();
 		ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> {
 			if (response != null) {
@@ -1451,7 +1451,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 		}
 	}
 
-	public void onCallUpdated(TLRPC.PhoneCall phoneCall) {
+	public void onCallUpdated(org.telegram.tgnet.tl.TL_phone.PhoneCall phoneCall) {
 		if (user == null) {
 			return;
 		}
@@ -1631,7 +1631,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 		long fingerprint = Utilities.bytesToLong(authKeyId);
 		this.authKey = authKey;
 		keyFingerprint = fingerprint;
-		TLRPC.TL_phone_confirmCall req = new TLRPC.TL_phone_confirmCall();
+		org.telegram.tgnet.tl.TL_phone.confirmCall req = new org.telegram.tgnet.tl.TL_phone.confirmCall();
 		req.g_a = g_a;
 		req.key_fingerprint = fingerprint;
 		req.peer = new TLRPC.TL_inputPhoneCall();
@@ -1646,7 +1646,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 			if (error != null) {
 				callFailed();
 			} else {
-				privateCall = ((TLRPC.TL_phone_phoneCall) response).phone_call;
+				privateCall = ((org.telegram.tgnet.tl.TL_phone.TL_phoneCall) response).phone_call;
 				initiateActualEncryptedCall();
 			}
 		}));
@@ -1709,7 +1709,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 			groupCall.createNoVideoParticipant();
 
 			dispatchStateChanged(STATE_CREATING);
-			TLRPC.TL_phone_createGroupCall req = new TLRPC.TL_phone_createGroupCall();
+			org.telegram.tgnet.tl.TL_phone.createGroupCall req = new org.telegram.tgnet.tl.TL_phone.createGroupCall();
 			req.peer = MessagesController.getInputPeer(chat);
 			req.random_id = Utilities.random.nextInt();
 			if (scheduleDate != 0) {
@@ -1766,7 +1766,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 			if (BuildVars.LOGS_ENABLED) {
 				FileLog.d("initital source = " + ssrc);
 			}
-			TLRPC.TL_phone_joinGroupCall req = new TLRPC.TL_phone_joinGroupCall();
+			org.telegram.tgnet.tl.TL_phone.joinGroupCall req = new org.telegram.tgnet.tl.TL_phone.joinGroupCall();
 			req.muted = true;
 			req.video_stopped = videoState[CAPTURE_DEVICE_CAMERA] != Instance.VIDEO_STATE_ACTIVE;
 			req.call = groupCall.getInputGroupCall();
@@ -1845,7 +1845,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 			return;
 		}
 		mySource[CAPTURE_DEVICE_SCREEN] = 0;
-		TLRPC.TL_phone_joinGroupCallPresentation req = new TLRPC.TL_phone_joinGroupCallPresentation();
+		org.telegram.tgnet.tl.TL_phone.joinGroupCallPresentation req = new org.telegram.tgnet.tl.TL_phone.joinGroupCallPresentation();
 		req.call = groupCall.getInputGroupCall();
 		req.params = new TLRPC.TL_dataJSON();
 		req.params.data = json;
@@ -1928,7 +1928,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 			if (shortPollRunnable == null || sharedInstance == null || groupCall == null || (mySource[CAPTURE_DEVICE_CAMERA] == 0 && mySource[CAPTURE_DEVICE_SCREEN] == 0 && !(groupCall.call != null && groupCall.call.rtmp_stream))) {
 				return;
 			}
-			TLRPC.TL_phone_checkGroupCall req = new TLRPC.TL_phone_checkGroupCall();
+			org.telegram.tgnet.tl.TL_phone.checkGroupCall req = new org.telegram.tgnet.tl.TL_phone.checkGroupCall();
 			req.call = groupCall.getInputGroupCall();
 			for (int a = 0; a < mySource.length; a++) {
 				if (mySource[a] != 0) {
@@ -1943,8 +1943,8 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 				checkRequestId = 0;
 				boolean recreateCamera = false;
 				boolean recreateScreenCapture = false;
-				if (response instanceof TLRPC.Vector) {
-					TLRPC.Vector vector = (TLRPC.Vector) response;
+				if (response instanceof org.telegram.tgnet.Vector) {
+					org.telegram.tgnet.Vector vector = (org.telegram.tgnet.Vector) response;
 					if (mySource[CAPTURE_DEVICE_CAMERA] != 0 && req.sources.contains(mySource[CAPTURE_DEVICE_CAMERA])) {
 						if (!vector.objects.contains(mySource[CAPTURE_DEVICE_CAMERA])) {
 							recreateCamera = true;
@@ -2159,7 +2159,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 				});
 			}, taskPtr -> {
 				if (groupCall != null && groupCall.call != null && groupCall.call.rtmp_stream) {
-					TLRPC.TL_phone_getGroupCallStreamChannels req = new TLRPC.TL_phone_getGroupCallStreamChannels();
+					org.telegram.tgnet.tl.TL_phone.getGroupCallStreamChannels req = new org.telegram.tgnet.tl.TL_phone.getGroupCallStreamChannels();
 					req.call = groupCall.getInputGroupCall();
 					if (groupCall == null || groupCall.call == null || tgVoip[type] == null) {
 						if (tgVoip[type] != null) {
@@ -2170,7 +2170,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 					ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error, responseTime) -> {
 						long currentTime = 0;
 						if (error == null) {
-							TLRPC.TL_phone_groupCallStreamChannels res = (TLRPC.TL_phone_groupCallStreamChannels) response;
+							org.telegram.tgnet.tl.TL_phone.groupCallStreamChannels res = (org.telegram.tgnet.tl.TL_phone.groupCallStreamChannels) response;
 							if (!res.channels.isEmpty()) {
 								currentTime = res.channels.get(0).last_timestamp_ms;
 							}
@@ -2508,7 +2508,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 		if (privateCall == null) {
 			return;
 		}
-		TLRPC.TL_phone_sendSignalingData req = new TLRPC.TL_phone_sendSignalingData();
+		org.telegram.tgnet.tl.TL_phone.sendSignalingData req = new org.telegram.tgnet.tl.TL_phone.sendSignalingData();
 		req.peer = new TLRPC.TL_inputPhoneCall();
 		req.peer.access_hash = privateCall.access_hash;
 		req.peer.id = privateCall.id;
@@ -2642,7 +2642,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 		if (object == null || groupCall == null) {
 			return;
 		}
-		TLRPC.TL_phone_editGroupCallParticipant req = new TLRPC.TL_phone_editGroupCallParticipant();
+		org.telegram.tgnet.tl.TL_phone.editGroupCallParticipant req = new org.telegram.tgnet.tl.TL_phone.editGroupCallParticipant();
 		req.call = groupCall.getInputGroupCall();
 		if (object instanceof TLRPC.User) {
 			TLRPC.User user = (TLRPC.User) object;
@@ -3201,7 +3201,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 					g_b_bytes = correctedAuth;
 				}
 
-				TLRPC.TL_phone_acceptCall req1 = new TLRPC.TL_phone_acceptCall();
+				org.telegram.tgnet.tl.TL_phone.acceptCall req1 = new org.telegram.tgnet.tl.TL_phone.acceptCall();
 				req1.g_b = g_b_bytes;
 				req1.peer = new TLRPC.TL_inputPhoneCall();
 				req1.peer.id = privateCall.id;
@@ -3216,7 +3216,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 						if (BuildVars.LOGS_ENABLED) {
 							FileLog.w("accept call ok! " + response1);
 						}
-						privateCall = ((TLRPC.TL_phone_phoneCall) response1).phone_call;
+						privateCall = ((org.telegram.tgnet.tl.TL_phone.TL_phoneCall) response1).phone_call;
 						if (privateCall instanceof TLRPC.TL_phoneCallDiscarded) {
 							onCallUpdated(privateCall);
 						}
@@ -3267,7 +3267,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 			}
 			return;
 		}
-		TLRPC.TL_phone_discardCall req = new TLRPC.TL_phone_discardCall();
+		org.telegram.tgnet.tl.TL_phone.discardCall req = new org.telegram.tgnet.tl.TL_phone.discardCall();
 		req.peer = new TLRPC.TL_inputPhoneCall();
 		req.peer.access_hash = privateCall.access_hash;
 		req.peer.id = privateCall.id;
@@ -3377,7 +3377,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 	private void updateServerConfig() {
 		final SharedPreferences preferences = MessagesController.getMainSettings(currentAccount);
 		Instance.setGlobalServerConfig(preferences.getString("voip_server_config", "{}"));
-		ConnectionsManager.getInstance(currentAccount).sendRequest(new TLRPC.TL_phone_getCallConfig(), (response, error) -> {
+		ConnectionsManager.getInstance(currentAccount).sendRequest(new org.telegram.tgnet.tl.TL_phone.getCallConfig(), (response, error) -> {
 			if (error == null) {
 				String data = ((TLRPC.TL_dataJSON) response).data;
 				Instance.setGlobalServerConfig(data);
@@ -3397,7 +3397,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 	private void onTgVoipPreStop() {
 		/*if(BuildConfig.DEBUG){
 			String debugLog=controller.getDebugLog();
-			TLRPC.TL_phone_saveCallDebug req=new TLRPC.TL_phone_saveCallDebug();
+			org.telegram.tgnet.tl.TL_phone.saveCallDebug req=new org.telegram.tgnet.tl.TL_phone.saveCallDebug();
 			req.debug=new TLRPC.TL_dataJSON();
 			req.debug.data=debugLog;
 			req.peer=new TLRPC.TL_inputPhoneCall();
@@ -3450,7 +3450,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 			needRateCall = false;
 		}
 		if (needSendDebugLog && finalState.debugLog != null) {
-			TLRPC.TL_phone_saveCallDebug req = new TLRPC.TL_phone_saveCallDebug();
+			org.telegram.tgnet.tl.TL_phone.saveCallDebug req = new org.telegram.tgnet.tl.TL_phone.saveCallDebug();
 			req.debug = new TLRPC.TL_dataJSON();
 			req.debug.data = finalState.debugLog;
 			req.peer = new TLRPC.TL_inputPhoneCall();
@@ -4122,7 +4122,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 			if (BuildVars.LOGS_ENABLED) {
 				FileLog.d("Discarding failed call");
 			}
-			TLRPC.TL_phone_discardCall req = new TLRPC.TL_phone_discardCall();
+			org.telegram.tgnet.tl.TL_phone.discardCall req = new org.telegram.tgnet.tl.TL_phone.discardCall();
 			req.peer = new TLRPC.TL_inputPhoneCall();
 			req.peer.access_hash = privateCall.access_hash;
 			req.peer.id = privateCall.id;
