@@ -151,6 +151,7 @@ import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.tgnet.tl.TL_account;
 import org.telegram.ui.ActionBar.ActionBar;
+import org.telegram.ui.ActionBar.ActionBarMenuItem;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
@@ -378,6 +379,10 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
     private static final int DONE_TYPE_ACTION = 1;
 
     private final static int done_button = 1;
+    ActionBarMenuItem menu = null;
+    private static final int menu_proxy = 2;
+    private static final int menu_language = 3;
+    private int menu_custom_dc = 7;
 
     private boolean needRequestPermissions;
 
@@ -759,6 +764,31 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         int padding = AndroidUtilities.dp(4);
         backButtonView.setPadding(padding, padding, padding, padding);
         sizeNotifierFrameLayout.addView(backButtonView, LayoutHelper.createFrame(32, 32, Gravity.LEFT | Gravity.TOP, 16, 16, 0, 0));
+        menu = new ActionBarMenuItem(context, null, 0, Theme.getColor(Theme.key_windowBackgroundWhiteGrayText6));
+        menu.setIcon(R.drawable.ic_ab_other);
+        menu.setSubMenuOpenSide(1);
+        menu.setBackground(Theme.createSelectorDrawable(Theme.getColor(Theme.key_listSelector)));
+        menu.addSubItem(menu_proxy, R.drawable.msg2_proxy_on, getString(R.string.Proxy));
+        menu.addSubItem(menu_language, R.drawable.msg_translate, getString(R.string.Language));
+        menu.addSubItem(menu_custom_dc, R.drawable.msg_settings, "Custom backend");
+        menu.setOnClickListener(v -> menu.toggleSubMenu());
+        menu.setDelegate(id -> {
+            if (id == menu_proxy) {
+                presentFragment(new ProxyListActivity());
+            } else if (id == menu_language) {
+                presentFragment(new LanguageSelectActivity());
+            } else if (id == menu_custom_dc) {
+                PhoneView phoneView = (PhoneView) views[VIEW_PHONE_INPUT];
+                if (phoneView.testBackendCheckBox != null) {
+                    phoneView.testBackendCheckBox.setVisibility(phoneView.testBackendCheckBox.getVisibility() == View.GONE ? View.VISIBLE : View.GONE);
+                }
+            }
+        });
+        menu.setContentDescription("More");
+        padding = AndroidUtilities.dp(4);
+        menu.setPadding(padding, padding, padding, padding);
+        sizeNotifierFrameLayout.addView(menu, LayoutHelper.createFrame(32, 32, Gravity.RIGHT | Gravity.TOP, 0, 16, 16, 0));
+
 
         if (emailChangeSkipCallback != null && !emailChangeNonSkippable && emailChangeIsSuggestion) {
             emailChangeSkipButton = new TextView(context);
