@@ -8,6 +8,8 @@
 
 package org.telegram.messenger;
 
+import tw.nekomimi.nekogram.NekoConfig;
+
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -654,7 +656,7 @@ public class Emoji {
     }
 
     public static CharSequence replaceEmoji(CharSequence cs, Paint.FontMetricsInt fontMetrics, boolean createNew, int[] emojiOnly, int alignment, float scale, int minusLimit) {
-        if (SharedConfig.useSystemEmoji || cs == null || cs.length() == 0) {
+        if (NekoConfig.useSystemEmoji.Bool() || SharedConfig.useSystemEmoji || cs == null || cs.length() == 0) {
             return cs;
         }
         Spannable s;
@@ -724,7 +726,7 @@ public class Emoji {
     }
 
     public static CharSequence replaceWithRestrictedEmoji(CharSequence cs, Paint.FontMetricsInt fontMetrics, Runnable update) {
-        if (SharedConfig.useSystemEmoji || cs == null || cs.length() == 0) {
+        if (NekoConfig.useSystemEmoji.Bool() || SharedConfig.useSystemEmoji || cs == null || cs.length() == 0) {
             return cs;
         }
 

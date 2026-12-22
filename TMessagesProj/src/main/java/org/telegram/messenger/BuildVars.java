@@ -26,6 +26,8 @@ public class BuildVars {
     public static boolean NO_SCOPED_STORAGE = Build.VERSION.SDK_INT <= 29;
     public static String BUILD_VERSION_STRING = BuildConfig.BUILD_VERSION_STRING;
 
+    public static boolean isGServicesCompiled = false;
+    public static boolean isPlay = false;
     public static int APP_ID = BuildConfig.APP_API_ID;
     public static String APP_HASH = BuildConfig.APP_API_HASH;
 

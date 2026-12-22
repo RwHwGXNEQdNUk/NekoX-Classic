@@ -205,6 +205,7 @@ import org.telegram.ui.Cells.SettingsSearchCell;
 import org.telegram.ui.Cells.SettingsSuggestionCell;
 import org.telegram.ui.Cells.ShadowSectionCell;
 import org.telegram.ui.Cells.TextCell;
+import tw.nekomimi.nekogram.settings.NekoSettingsActivity;
 import org.telegram.ui.Cells.TextCheckCell;
 import org.telegram.ui.Cells.TextDetailCell;
 import org.telegram.ui.Cells.TextInfoPrivacyCell;
@@ -621,6 +622,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private int liteModeRow;
     private int stickersRow;
     private int devicesRow;
+    private int nekoRow;
     private int devicesSectionRow;
     private int helpHeaderRow;
     private int questionRow;
@@ -4360,6 +4362,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 ChatUsersActivity fragment = new ChatUsersActivity(args);
                 fragment.setInfo(chatInfo);
                 presentFragment(fragment);
+            } else if (position == nekoRow) {
+                presentFragment(new NekoSettingsActivity());
             } else if (position == notificationRow) {
                 presentFragment(new NotificationsSettingsActivity());
             } else if (position == privacyRow) {
@@ -10482,6 +10486,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         liteModeRow = -1;
         stickersRow = -1;
         devicesRow = -1;
+        nekoRow = -1;
         devicesSectionRow = -1;
         helpHeaderRow = -1;
         questionRow = -1;
@@ -10638,6 +10643,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     filtersRow = rowCount++;
                 }
                 devicesRow = rowCount++;
+                nekoRow = rowCount++;
                 languageRow = rowCount++;
                 devicesSectionRow = rowCount++;
                 if (!getMessagesController().premiumFeaturesBlocked()) {
@@ -13741,6 +13747,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         textCell.setText("Switch Backend", false);
                     } else if (position == devicesRow) {
                         textCell.setTextAndIcon(LocaleController.getString(R.string.Devices), R.drawable.msg2_devices, true);
+                    } else if (position == nekoRow) {
+                        textCell.setTextAndIcon("NekoX Settings", R.drawable.msg_settings, true);
                     } else if (position == setAvatarRow) {
                         cellCameraDrawable.setCustomEndFrame(86);
                         cellCameraDrawable.setCurrentFrame(85, false);
